@@ -7,6 +7,13 @@ internal enum Appearance
     Dark,
 }
 
+internal enum PopupSize
+{
+    Medium,
+    Small,
+    Large,
+}
+
 /// <summary>The app's own preferences. Never touches T3's files.</summary>
 internal static class Settings
 {

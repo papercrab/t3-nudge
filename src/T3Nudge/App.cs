@@ -41,6 +41,7 @@ internal sealed class App : Application
         Autostart.ApplySaved();
 
         _popup = new PopupWindow(_desktop);
+        _popup.Resize(Settings.Load<PopupSize>());
         _popup.ShowT3Requested += _desktop.ShowT3;
         _popup.DismissRequested += Dismiss;
         _popup.ThemesRequested += OpenThemes;
@@ -95,7 +96,7 @@ internal sealed class App : Application
             _startAtLogin.IsChecked = Autostart.IsEnabled;
         };
 
-        MarkTheme();
+        MarkTheme(_theme);
         return
         [
             Item("Open T3 Nudge", OpenThemes),
@@ -122,9 +123,10 @@ internal sealed class App : Application
             return;
         }
 
-        _themeWindow = new ThemeWindow(_theme, Settings.Load<Appearance>(), _icon);
+        _themeWindow = new ThemeWindow(_theme, Settings.Load<Appearance>(), Settings.Load<PopupSize>(), _icon);
         _themeWindow.ThemeChosen += ChooseTheme;
         _themeWindow.AppearanceChosen += ChooseAppearance;
+        _themeWindow.SizeChosen += ChooseSize;
         _themeWindow.TestRequested += DisplayDemo;
         _themeWindow.Closed += (_, _) => _themeWindow = null;
         _themeWindow.Show();
@@ -132,9 +134,14 @@ internal sealed class App : Application
 
     private void ChooseTheme(ThemeId id)
     {
+        MarkTheme(id);
+        if (id == _theme)
+        {
+            return;
+        }
+
         _theme = id;
         Settings.Save(id);
-        MarkTheme();
         _themeWindow?.Select(id);
         if (_shown is { } request)
         {
@@ -142,11 +149,11 @@ internal sealed class App : Application
         }
     }
 
-    private void MarkTheme()
+    private void MarkTheme(ThemeId theme)
     {
         foreach (var (id, item) in _themeItems)
         {
-            item.IsChecked = id == _theme;
+            item.IsChecked = id == theme;
         }
     }
 
@@ -154,6 +161,16 @@ internal sealed class App : Application
     {
         RequestedThemeVariant = T3Theme.Variant(value);
         Settings.Save(value);
+    }
+
+    private void ChooseSize(PopupSize value)
+    {
+        Settings.Save(value);
+        _popup.Resize(value);
+        if (_shown is null)
+        {
+            DisplayDemo(); // Something to judge the size by.
+        }
     }
 
     private static NativeMenuItem Item(string text, Action action)
@@ -211,11 +228,12 @@ internal sealed class App : Application
         Hide();
     }
 
-    // Each test shows the next kind of request, so the user can see them all.
+    // Each test shows the next kind of request, so the user can see them all. It is
+    // labeled as a test so nobody goes looking for it in T3.
     private void DisplayDemo()
     {
         var message = RequestMessage.Samples[_demos++ % RequestMessage.Samples.Count];
-        Display(new(DemoId, "Example project", message.Headline, message.Body));
+        Display(new(DemoId, "Test, nothing to review", message.Headline, $"Example: {message.Body}"));
     }
 
     private void Display(PendingRequest request)

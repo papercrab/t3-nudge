@@ -37,6 +37,7 @@ icon near the clock (Windows, sometimes behind the **^**) or in the top bar (Ubu
 | Show T3 | Brings T3 Code forward |
 | Dismiss | Hides that request until restart or **Show pending again** |
 | Start at login | On by default. Turn it off in the tray menu |
+| Size | Small, Medium or Large, in the T3 Nudge window |
 | Light or dark | Matches the system, or pick one in the theme window. Sticky notes and blueprints keep their own colors |
 
 You approve or reply inside T3, not on the pop-up. The app does not use the
@@ -56,7 +57,7 @@ network, and it never writes to T3's data.
 | Link or move to another computer | Wants to link a computer, Wants to switch computers |
 | Send feedback to T3 | Wants to send T3 feedback |
 
-Each click on **Show a test pop-up** shows a different example.
+Each click on **Show a test pop-up** shows a different example, labeled as a test.
 
 ## Keep track of it
 

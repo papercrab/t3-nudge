@@ -15,7 +15,7 @@ internal sealed class ThemeWindow : Window
 
     private readonly Dictionary<ThemeId, RadioButton> _options = [];
 
-    public ThemeWindow(ThemeId theme, Appearance appearance, WindowIcon icon)
+    public ThemeWindow(ThemeId theme, Appearance appearance, PopupSize size, WindowIcon icon)
     {
         Title = "T3 Nudge";
         Icon = icon;
@@ -32,23 +32,12 @@ internal sealed class ThemeWindow : Window
             themes.Children.Add(ThemeOption(id, id == theme));
         }
 
-        var appearances = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 18 };
-        foreach (var value in Enum.GetValues<Appearance>())
-        {
-            var option = new RadioButton
-            {
-                Content = AppearanceName(value),
-                GroupName = "appearance",
-                FontSize = 15,
-                IsChecked = value == appearance,
-            };
-            option.Click += (_, _) => AppearanceChosen?.Invoke(value);
-            appearances.Children.Add(option);
-        }
+        var sizes = Choices("Pop-up size", [PopupSize.Small, PopupSize.Medium, PopupSize.Large], size, value => value.ToString(), value => SizeChosen?.Invoke(value));
+        var appearances = Choices("Colors", Enum.GetValues<Appearance>(), appearance, AppearanceName, value => AppearanceChosen?.Invoke(value));
 
         var test = new Button { Content = "Show a test pop-up", FontSize = 15 };
         test.Click += (_, _) => TestRequested?.Invoke();
-        var controls = new WrapPanel { Margin = new Thickness(8, 0), ItemSpacing = 24, LineSpacing = 8, Children = { appearances, test } };
+        var controls = new WrapPanel { Margin = new Thickness(8, 0), ItemSpacing = 24, LineSpacing = 8, Children = { sizes, test, appearances } };
 
         Content = new ScrollViewer
         {
@@ -77,12 +66,44 @@ internal sealed class ThemeWindow : Window
 
     public event Action<Appearance>? AppearanceChosen;
 
+    public event Action<PopupSize>? SizeChosen;
+
     public event Action? TestRequested;
 
     public static string AppearanceName(Appearance value) => value == Appearance.System ? "Match system" : value.ToString();
 
     /// <summary>Shows a choice made elsewhere, such as the tray menu.</summary>
     public void Select(ThemeId id) => _options[id].IsChecked = true;
+
+    // Not Click, which screen readers do not raise when they select an option.
+    private static void OnChosen(RadioButton option, Action chosen) => option.IsCheckedChanged += (_, _) =>
+    {
+        if (option.IsChecked == true)
+        {
+            chosen();
+        }
+    };
+
+    private static StackPanel Choices<T>(string label, IEnumerable<T> values, T selected, Func<T, string> name, Action<T> chosen)
+        where T : struct, Enum
+    {
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 18 };
+        row.Children.Add(new TextBlock { Text = label, FontSize = 15, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center, Width = 90 });
+        foreach (var value in values)
+        {
+            var option = new RadioButton
+            {
+                Content = name(value),
+                GroupName = label,
+                FontSize = 15,
+                IsChecked = EqualityComparer<T>.Default.Equals(value, selected),
+            };
+            OnChosen(option, () => chosen(value));
+            row.Children.Add(option);
+        }
+
+        return row;
+    }
 
     private RadioButton ThemeOption(ThemeId id, bool selected)
     {
@@ -109,7 +130,7 @@ internal sealed class ThemeWindow : Window
                 },
             },
         };
-        option.Click += (_, _) => ThemeChosen?.Invoke(id);
+        OnChosen(option, () => ThemeChosen?.Invoke(id));
         _options[id] = option;
         return option;
     }
