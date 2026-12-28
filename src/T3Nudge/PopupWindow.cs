@@ -17,6 +17,8 @@ internal sealed class PopupWindow : Window
     private readonly IDesktop _desktop;
     private PixelPoint _corner;
     private int _movesLeft;
+    private Size _canvas;
+    private double _scale = 1;
 
     public PopupWindow(IDesktop desktop)
     {
@@ -33,7 +35,7 @@ internal sealed class PopupWindow : Window
         FontFamily = NotificationView.UiFont;
         Background = Brushes.Transparent;
         TransparencyLevelHint = [WindowTransparencyLevel.Transparent];
-        Content = _view;
+        Content = new Viewbox { Child = _view };
 
         _view.ShowT3Requested += () => ShowT3Requested?.Invoke();
         _view.DismissRequested += () => DismissRequested?.Invoke();
@@ -59,10 +61,31 @@ internal sealed class PopupWindow : Window
 
     public void Display(PendingRequest request, Scene scene)
     {
-        Width = scene.CanvasSize.Width;
-        Height = scene.CanvasSize.Height;
         _view.Display(request, scene);
+        _canvas = scene.CanvasSize;
+        Place();
+        Show();
+    }
 
+    /// <summary>Scales the whole pop-up. One on screen changes straight away.</summary>
+    public void Resize(PopupSize size)
+    {
+        _scale = size switch
+        {
+            PopupSize.Small => 0.65,
+            PopupSize.Medium => 0.8,
+            _ => 1,
+        };
+        if (IsVisible)
+        {
+            Place();
+        }
+    }
+
+    private void Place()
+    {
+        Width = _canvas.Width * _scale;
+        Height = _canvas.Height * _scale;
         if (TargetScreen() is { } screen)
         {
             var area = screen.WorkingArea;
@@ -72,8 +95,6 @@ internal sealed class PopupWindow : Window
             _movesLeft = 3;
             Position = _corner;
         }
-
-        Show();
     }
 
     private Screen? TargetScreen()
