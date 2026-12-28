@@ -1,0 +1,12 @@
+Wants to run a command | npm test
+Has 2 questions for you | First: Which branch should this target?
+Wants to change files | src/homepage.css / Outside the project folder
+Wants to read a file | Open T3 to see which file.
+An app needs your OK | Calendar: Create an event?
+Wants to push code | Push to main? This also runs the project's Git hooks.
+Needs your permission | Use the network
+Wants to run a command | The details may include a secret, so they are hidden here. Review in T3.
+Wants to link a computer | Link your Ubuntu computer.
+Needs a sign-in or secret | GitHub personal access token / Enter it in T3, not here.
+Wants to switch computers | Move this thread to Studio PC? Choose in T3.
+Wants to send T3 feedback | Review the report in T3. Nothing is sent until you approve it.

@@ -1,0 +1,45 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: ./scripts/publish.ps1
+      - run: ./scripts/smoke-test.ps1 artifacts/win-x64-selfcontained/T3Nudge.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: T3Nudge-windows
+          path: artifacts/win-x64-selfcontained/T3Nudge.exe
+
+  ubuntu:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: sudo apt-get update && sudo apt-get install -y sqlite3
+      - run: scripts/package-deb.sh
+      - run: dpkg-deb --info artifacts/*.deb && dpkg-deb --contents artifacts/*.deb | grep -E 't3-nudge|T3Nudge'
+      - run: sudo apt-get install -y ./artifacts/*.deb
+      - run: scripts/smoke-test.sh t3-nudge
+      - uses: actions/upload-artifact@v4
+        with:
+          name: T3Nudge-ubuntu
+          path: artifacts/*.deb
