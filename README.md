@@ -1,0 +1,160 @@
+# T3 Nudge
+
+An unofficial tray app that nudges you when [T3 Code](https://t3.codes) needs you, on
+**Windows** and **Ubuntu**. It is not made or endorsed by T3 Tools, Inc.
+
+When T3 is waiting for an approval, a question, a link, or a sign-in, and T3 is
+not the focused window, T3 Nudge pops up a card with the request.
+
+## Themes
+
+| Theme | What you see |
+| --- | --- |
+| Plain card | Default. A small T3-style card |
+| Ocean animals | A sea creature holds the message, with two small friends |
+| Fruit | A large fruit with two smaller ones |
+| Sticky notes | A stack of paper notes with tape, a pin or a clip |
+| Robot inventions | A blueprint of a robot idea, named and labeled |
+
+The decorative themes use a new combination each time, and none repeats until
+all have been shown (or the app restarts).
+
+To open themes:
+
+1. Open **T3 Nudge** again, the same way you started it. Its window opens, even if it is already running.
+2. Click a theme. It is saved straight away.
+
+You can also click **Change theme** on any pop-up, or click the blue speech-bubble
+icon near the clock (Windows, sometimes behind the **^**) or in the top bar (Ubuntu).
+
+## What it does
+
+| Behavior | Detail |
+| --- | --- |
+| Detect waiting work | Reads T3's local database every 2.5 seconds, read-only |
+| Pop-up | Lower-right of the screen under the pointer. Does not take keyboard focus |
+| Hide while T3 is focused | See [Ubuntu notes](#ubuntu-notes) for the Wayland exception |
+| Show T3 | Brings T3 Code forward |
+| Dismiss | Hides that request until restart or **Show pending again** |
+| Start at login | On by default. Turn it off in the tray menu |
+| Light or dark | Matches the system, or pick one in the theme window. Sticky notes and blueprints keep their own colors |
+
+You approve or reply inside T3, not on the pop-up. The app does not use the
+network, and it never writes to T3's data.
+
+## What the pop-up says
+
+| T3 is asking to | Pop-up |
+| --- | --- |
+| Run a command | Wants to run a command |
+| Change or read files | Wants to change files, Wants to read a file |
+| Use a connected app | An app needs your OK, with the app's name |
+| Push code that runs Git hooks | Wants to push code, with the branch |
+| Get another permission | Needs your permission |
+| Ask you something | Has a question for you, with the question |
+| Get a sign-in or secret | Needs a sign-in or secret, with what it is for |
+| Link or move to another computer | Wants to link a computer, Wants to switch computers |
+| Send feedback to T3 | Wants to send T3 feedback |
+
+Each click on **Show a test pop-up** shows a different example.
+
+## Keep track of it
+
+- The tray tooltip shows `T3 Nudge | N pending`.
+- `T3Nudge.exe check` on Windows, or `t3-nudge check` on Ubuntu, prints the pending count.
+- GitHub Actions builds Windows and Ubuntu on each push and pull request, then keeps those files as run artifacts.
+- The version is in `src/T3Nudge/T3Nudge.csproj`.
+
+## Install
+
+You need T3 Code desktop, opened and signed in at least once. Nothing else.
+
+### Windows 10 or 11
+
+1. Save `T3Nudge.exe` somewhere easy, such as the Desktop.
+2. Double-click it.
+3. If Windows says **Windows protected your PC**, click **More info**, then
+   **Run anyway**. The file is unsigned, so only do this if you trust the sender.
+4. The T3 Nudge window opens. Click **Show a test pop-up**. A pop-up should appear.
+5. Close the window. T3 Nudge keeps running and starts when you sign in.
+
+To stop it, right-click the blue speech-bubble icon near the clock (it may be
+behind the small **^**) and choose **Exit**. To remove it, turn off
+**Start when I sign in**, then delete the file.
+
+### Ubuntu 24.04 (Intel/AMD, 64-bit)
+
+1. Save `t3-nudge_0.4.1_amd64.deb` to Downloads.
+2. Open **Terminal** and run:
+
+   ```bash
+   sudo apt install ~/Downloads/t3-nudge_0.4.1_amd64.deb
+   ```
+
+3. Open **T3 Nudge** from the app menu.
+4. In its window, click **Show a test pop-up**. A pop-up should appear.
+
+To stop it, click the blue speech-bubble icon in the top bar and choose **Exit**. To remove it, run
+`sudo apt remove t3-nudge`.
+
+### Ubuntu notes
+
+- Ubuntu's default Wayland session does not let apps see each other's windows. If
+  T3 Code runs natively on Wayland, the pop-up also appears while you are in T3.
+- **Show T3** opens T3 Code by its installed app entry (`com.t3tools.T3Code`) when
+  its window cannot be found.
+- The tray icon needs AppIndicator support. Ubuntu includes it. Plain GNOME needs
+  the AppIndicator extension.
+
+## Privacy
+
+- Reads `~/.t3/userdata/statev2.sqlite` (`%USERPROFILE%\.t3\...` on Windows), or
+  the same file under `T3CODE_HOME` if that is set.
+- Request text appears on screen. Exit before sharing your screen.
+- Sign-in and secret requests show only the name of what is needed, never the secret itself.
+- A keyword filter hides text that looks like a secret. It is not complete.
+- Never send anyone your `statev2.sqlite` or other T3 data.
+
+## Build from source
+
+Needs the .NET 8 SDK.
+
+| Output | Command | Run on |
+| --- | --- | --- |
+| `artifacts/win-x64-selfcontained/T3Nudge.exe` | `./scripts/publish.ps1` | Windows |
+| `artifacts/t3-nudge_<version>_amd64.deb` | `scripts/package-deb.sh` | Linux |
+| `artifacts/t3-nudge_<version>_amd64.deb` | `python scripts/package-deb.py` after a linux-x64 publish | Windows or Linux |
+
+`scripts/smoke-test.ps1` and `scripts/smoke-test.sh` check a build against a
+sample database shaped like live T3. CI builds both and attaches them to each run.
+
+```
+src/T3Nudge/
+  Program.cs                entry point, options, single-instance lock
+  SingleInstance.cs         a second launch opens the running copy
+  App.cs                    tray icon, polling
+  PopupWindow.cs            the floating window
+  NotificationView.cs       text and buttons, shared with the previews
+  ThemeWindow.cs            theme chooser
+  Themes/                   artwork, one file per theme
+  T3Theme.cs                T3's light and dark colors
+  Settings.cs               saved choices
+  Autostart.cs              start at login
+  PendingRequestReader.cs   read-only database query
+  RequestMessage.cs         the wording for each kind of request
+  Platform/                 finding and showing the T3 window, per system
+packaging/linux/            app menu entry and icon
+```
+
+Options: `check` prints the pending count and exits, `check --json` prints the
+pending requests, `--demo` shows the test pop-up at start, `--background` starts
+without opening the window, `--db <path>` reads another database.
+
+## Add a theme
+
+Create a file in `Themes/` that returns a `BoxTheme`, and add it to
+`ThemeCatalog`. Keep artwork outside `Scene.Body`, where the text goes.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

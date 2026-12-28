@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>T3Nudge</RootNamespace>
+    <AssemblyName>T3Nudge</AssemblyName>
+    <Version>0.4.1</Version>
+    <Authors>papercrab</Authors>
+    <Product>T3 Nudge</Product>
+    <AssemblyTitle>T3 Nudge</AssemblyTitle>
+    <ApplicationIcon>Assets/icon.ico</ApplicationIcon>
+    <Description>Desktop tray app that pops up when T3 Code needs an approval or a reply.</Description>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <DebugType>embedded</DebugType>
+    <!-- Keeps the builder's folder and user name out of shared builds. -->
+    <PathMap>$(MSBuildProjectDirectory)=/src/T3Nudge</PathMap>
+    <EnableSourceLink>false</EnableSourceLink>
+  </PropertyGroup>
+  <ItemGroup>
+    <AvaloniaResource Include="Assets/icon.ico" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.24" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.24" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.24" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Win32.Registry" Version="5.0.0" />
+  </ItemGroup>
+</Project>

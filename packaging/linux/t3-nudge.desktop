@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=T3 Nudge
+Comment=Unofficial pop-up when T3 Code needs an approval or a reply
+Exec=t3-nudge
+Icon=t3-nudge
+Terminal=false
+Categories=Utility;
+StartupWMClass=t3-nudge
