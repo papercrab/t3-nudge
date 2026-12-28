@@ -1,12 +1,76 @@
 # T3 Nudge
 
-An unofficial tray app that nudges you when [T3 Code](https://t3.codes) needs you, on
-**Windows** and **Ubuntu**. It is not made or endorsed by T3 Tools, Inc.
+**Never leave T3 Code waiting without knowing it.** T3 Nudge pops up when
+[T3 Code](https://t3.codes) needs your approval or an answer and you are in another window.
 
-When T3 is waiting for an approval, a question, a link, or a sign-in, and T3 is
-not the focused window, T3 Nudge pops up a card with the request.
+![A pop-up that says a project wants to run the command npm test, with Show T3 and Dismiss buttons](docs/popup.png)
+
+**[Download for Windows or Ubuntu](https://github.com/papercrab/t3-nudge/releases/latest)** | [How to install](#install)
+
+Free and open source. Unofficial: not made or endorsed by T3 Tools, Inc.
+
+## Why use it
+
+An agent can stop to ask you something minutes after you look away, and it waits until
+you answer. T3 Nudge helps when you:
+
+- **Do something else during a long task.** Read, write or browse, and come back when you are needed.
+- **Run several threads at once.** The pop-up names the thread that is waiting.
+- **Want to know if it is urgent.** See the command or question before you switch windows.
+- **Step away from your desk.** The pop-up stays on screen until you deal with it.
+
+It only tells you when T3 needs you, not when a task finishes.
+
+## How it works
+
+1. T3 Code asks for something while you are in another window.
+2. A pop-up shows which thread is waiting and what it wants.
+3. Click **Show T3** and answer there, or **Dismiss** to hide the pop-up.
+
+## Install
+
+You need T3 Code desktop, opened and signed in at least once. Nothing else.
+
+### Windows 10 or 11
+
+1. Download `T3Nudge.exe` from the [latest release](https://github.com/papercrab/t3-nudge/releases/latest) and save it somewhere easy, such as the Desktop.
+2. Double-click it.
+3. If Windows says **Windows protected your PC**, click **More info**, then
+   **Run anyway**. The file is unsigned, so only do this if you got it from the release page above.
+4. The T3 Nudge window opens. Click **Show a test pop-up**. A pop-up should appear.
+5. Close the window. T3 Nudge keeps running and starts when you sign in.
+
+To stop it, right-click the blue speech-bubble icon near the clock (it may be
+behind the small **^**) and choose **Exit**. To remove it, turn off
+**Start when I sign in**, then delete the file.
+
+### Ubuntu 24.04 (Intel/AMD, 64-bit)
+
+1. Download `t3-nudge_0.4.1_amd64.deb` from the [latest release](https://github.com/papercrab/t3-nudge/releases/latest) to Downloads.
+2. Open **Terminal** and run:
+
+   ```bash
+   sudo apt install ~/Downloads/t3-nudge_0.4.1_amd64.deb
+   ```
+
+3. Open **T3 Nudge** from the app menu.
+4. In its window, click **Show a test pop-up**. A pop-up should appear.
+
+To stop it, click the blue speech-bubble icon in the top bar and choose **Exit**. To remove it, run
+`sudo apt remove t3-nudge`.
+
+### Ubuntu notes
+
+- Ubuntu's default Wayland session does not let apps see each other's windows. If
+  T3 Code runs natively on Wayland, the pop-up also appears while you are in T3.
+- **Show T3** opens T3 Code by its installed app entry (`com.t3tools.T3Code`) when
+  its window cannot be found.
+- The tray icon needs AppIndicator support. Ubuntu includes it. Plain GNOME needs
+  the AppIndicator extension.
 
 ## Themes
+
+![The T3 Nudge window, with five themes and three pop-up sizes](docs/themes.png)
 
 | Theme | What you see |
 | --- | --- |
@@ -27,7 +91,7 @@ To open themes:
 You can also click **Change theme** on any pop-up, or click the blue speech-bubble
 icon near the clock (Windows, sometimes behind the **^**) or in the top bar (Ubuntu).
 
-## What it does
+## Details
 
 | Behavior | Detail |
 | --- | --- |
@@ -59,54 +123,6 @@ network, and it never writes to T3's data.
 
 Each click on **Show a test pop-up** shows a different example, labeled as a test.
 
-## Keep track of it
-
-- The tray tooltip shows `T3 Nudge | N pending`.
-- `T3Nudge.exe check` on Windows, or `t3-nudge check` on Ubuntu, prints the pending count.
-- GitHub Actions builds Windows and Ubuntu on each push and pull request, then keeps those files as run artifacts.
-- The version is in `src/T3Nudge/T3Nudge.csproj`.
-
-## Install
-
-You need T3 Code desktop, opened and signed in at least once. Nothing else.
-
-### Windows 10 or 11
-
-1. Save `T3Nudge.exe` somewhere easy, such as the Desktop.
-2. Double-click it.
-3. If Windows says **Windows protected your PC**, click **More info**, then
-   **Run anyway**. The file is unsigned, so only do this if you trust the sender.
-4. The T3 Nudge window opens. Click **Show a test pop-up**. A pop-up should appear.
-5. Close the window. T3 Nudge keeps running and starts when you sign in.
-
-To stop it, right-click the blue speech-bubble icon near the clock (it may be
-behind the small **^**) and choose **Exit**. To remove it, turn off
-**Start when I sign in**, then delete the file.
-
-### Ubuntu 24.04 (Intel/AMD, 64-bit)
-
-1. Save `t3-nudge_0.4.1_amd64.deb` to Downloads.
-2. Open **Terminal** and run:
-
-   ```bash
-   sudo apt install ~/Downloads/t3-nudge_0.4.1_amd64.deb
-   ```
-
-3. Open **T3 Nudge** from the app menu.
-4. In its window, click **Show a test pop-up**. A pop-up should appear.
-
-To stop it, click the blue speech-bubble icon in the top bar and choose **Exit**. To remove it, run
-`sudo apt remove t3-nudge`.
-
-### Ubuntu notes
-
-- Ubuntu's default Wayland session does not let apps see each other's windows. If
-  T3 Code runs natively on Wayland, the pop-up also appears while you are in T3.
-- **Show T3** opens T3 Code by its installed app entry (`com.t3tools.T3Code`) when
-  its window cannot be found.
-- The tray icon needs AppIndicator support. Ubuntu includes it. Plain GNOME needs
-  the AppIndicator extension.
-
 ## Privacy
 
 - Reads `~/.t3/userdata/statev2.sqlite` (`%USERPROFILE%\.t3\...` on Windows), or
@@ -115,6 +131,13 @@ To stop it, click the blue speech-bubble icon in the top bar and choose **Exit**
 - Sign-in and secret requests show only the name of what is needed, never the secret itself.
 - A keyword filter hides text that looks like a secret. It is not complete.
 - Never send anyone your `statev2.sqlite` or other T3 data.
+
+## Keep track of it
+
+- The tray tooltip shows `T3 Nudge | N pending`.
+- `T3Nudge.exe check` on Windows, or `t3-nudge check` on Ubuntu, prints the pending count.
+- GitHub Actions builds Windows and Ubuntu on each push and pull request, then keeps those files as run artifacts.
+- The version is in `src/T3Nudge/T3Nudge.csproj`.
 
 ## Build from source
 
