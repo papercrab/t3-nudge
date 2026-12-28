@@ -4,10 +4,19 @@ create table orchestration_v2_projection_runtime_requests (
   runtime_request_id, thread_id, node_id, kind, status, created_at, payload_json
 );
 create table orchestration_v2_projection_turn_items (
-  turn_item_id, thread_id, node_id, type, status, updated_at, payload_json
+  turn_item_id, thread_id, node_id, type, status, updated_at, payload_json, run_id
 );
+create table orchestration_v2_projection_runs (run_id, thread_id, status, requested_at);
+create table orchestration_v2_projection_messages (message_id, thread_id, role, updated_at, payload_json);
 insert into orchestration_v2_projection_threads values
-  ('t1', 'Sample project', null, null), ('t2', 'Archived project', null, '2026-01-01');
+  ('t1', 'Sample project', null, null), ('t2', 'Archived project', null, '2026-01-01'),
+  ('t3', 'User wrote again', null, null), ('t4', 'Later run finished', null, null);
+insert into orchestration_v2_projection_runs values
+  ('run1', 't1', 'running', 1), ('run0', 't1', 'completed', 0), ('run4', 't4', 'completed', 30);
+insert into orchestration_v2_projection_messages values
+  ('m1', 't1', 'user', 1, '{"createdBy":"user"}'),
+  ('m2', 't1', 'user', 40, '{"createdBy":"agent"}'),
+  ('m3', 't3', 'user', 40, '{"createdBy":"user"}');
 insert into orchestration_v2_projection_runtime_requests values
   ('r1', 't1', 'n1', 'command', 'pending', 1, '{}'),
   ('r2', 't1', 'n2', 'user_input', 'pending', 2, '{}'),
@@ -21,7 +30,8 @@ insert into orchestration_v2_projection_runtime_requests values
   ('x2', 't1', 'n9', 'auth_refresh', 'pending', 9, '{}'),
   ('x3', 't1', 'n9', 'dynamic_tool_call', 'pending', 9, '{}'),
   ('x4', 't2', 'n9', 'command', 'pending', 9, '{}');
-insert into orchestration_v2_projection_turn_items values
+insert into orchestration_v2_projection_turn_items
+  (turn_item_id, thread_id, node_id, type, status, updated_at, payload_json) values
   ('i1', 't1', 'n1', 'approval_request', 'waiting', 1,
    '{"requestId":"r1","requestKind":"command","prompt":"npm test"}'),
   ('i2', 't1', 'n2', 'user_input_request', 'waiting', 2,
@@ -43,3 +53,9 @@ insert into orchestration_v2_projection_turn_items values
   ('c3', 't1', 'n12', 'handoff_request', 'waiting', 12, '{"label":"Studio PC","handoffStatus":"pending"}'),
   ('c4', 't1', 'n13', 'feedback_request', 'waiting', 13, '{"preview":{"message":"Private report."}}'),
   ('y1', 't1', 'n14', 'link_request', 'completed', 14, '{"reason":"Already answered."}');
+-- Cards the thread has moved past. T3 leaves them waiting but no longer asks.
+insert into orchestration_v2_projection_turn_items values
+  ('z1', 't3', 'n15', 'link_request', 'waiting', 15, '{"reason":"User wrote again."}', null),
+  ('z2', 't4', 'n16', 'handoff_request', 'waiting', 16, '{"label":"Later run"}', null),
+  ('z3', 't1', 'n17', 'secret_request', 'waiting', 17, '{"label":"Run is over"}', 'run0');
+update orchestration_v2_projection_turn_items set run_id = 'run1' where turn_item_id = 'c2';
