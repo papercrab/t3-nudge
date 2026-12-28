@@ -25,7 +25,9 @@ internal static class PendingRequestReader
         order by r.created_at
         """;
 
-    // Cards an agent puts in the thread. These have no runtime request.
+    // Cards an agent puts in the thread. T3 can leave these "waiting" for good, so follow
+    // its own rule for when they stop asking: a sign-in lasts as long as its run, and the
+    // others until the user writes again or a later run completes.
     private const string CardQuery = """
         select i.turn_item_id, t.title, i.type, i.payload_json
         from orchestration_v2_projection_turn_items i
@@ -34,6 +36,23 @@ internal static class PendingRequestReader
           and i.type in ('link_request', 'secret_request', 'handoff_request', 'feedback_request')
           and t.deleted_at is null
           and t.archived_at is null
+          and case when i.type = 'secret_request' then exists (
+              select 1 from orchestration_v2_projection_runs r
+              where r.thread_id = i.thread_id
+                and r.run_id = i.run_id
+                and r.status in ('preparing', 'starting', 'running', 'waiting'))
+            else not exists (
+              select 1 from orchestration_v2_projection_runs r
+              where r.thread_id = i.thread_id
+                and r.status = 'completed'
+                and r.requested_at > coalesce(json_extract(i.payload_json, '$.startedAt'), i.updated_at))
+            and not exists (
+              select 1 from orchestration_v2_projection_messages m
+              where m.thread_id = i.thread_id
+                and m.role = 'user'
+                and m.updated_at > coalesce(json_extract(i.payload_json, '$.startedAt'), i.updated_at)
+                and json_extract(m.payload_json, '$.createdBy') = 'user')
+            end
         order by i.updated_at
         """;
 
