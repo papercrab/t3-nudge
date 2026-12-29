@@ -8,7 +8,7 @@ trap 'rm -rf "$work"' EXIT
 
 sqlite3 "$work/sample.sqlite" < "$(dirname "$0")/sample-db.sql"
 actual=$("$app" check --db "$work/sample.sqlite")
-[ "$actual" = "12 pending" ] || { echo "Expected '12 pending', got '$actual'"; exit 1; }
+[ "$actual" = "17 pending" ] || { echo "Expected '17 pending', got '$actual'"; exit 1; }
 
 "$app" check --json --db "$work/sample.sqlite" | python3 "$(dirname "$0")/check-messages.py"
 

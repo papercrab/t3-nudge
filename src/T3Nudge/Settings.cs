@@ -14,14 +14,46 @@ internal enum PopupSize
     Large,
 }
 
+/// <summary>Whether a simple request can be approved from the pop-up.</summary>
+internal enum ApproveButton
+{
+    Shown,
+    Hidden,
+}
+
 /// <summary>The app's own preferences. Never touches T3's files.</summary>
 internal static class Settings
 {
+    private static readonly string? TestHome = Environment.GetEnvironmentVariable("T3NUDGE_HOME") is { Length: > 0 } home ? home : null;
+
+    /// <summary>True for a copy run beside the installed one for testing. It must not change how that one starts.</summary>
+    public static bool IsTestCopy => TestHome is not null;
+
     // %APPDATA%\T3Nudge on Windows, ~/.config/T3Nudge on Linux.
     public static string Directory { get; } = System.IO.Directory.CreateDirectory(
-        Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.Create),
-            "T3Nudge")).FullName;
+        TestHome is not null
+            ? TestHome
+            : Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.Create),
+                "T3Nudge")).FullName;
+
+    // Named for the list of themes it once was, so earlier choices still load.
+    private static string ThemePath => Path.Combine(Directory, "themeid");
+
+    public static string LoadTheme()
+    {
+        try
+        {
+            var id = File.ReadAllText(ThemePath).Trim();
+            return Themes.ThemeCatalog.Has(id) ? id : Themes.ThemeCatalog.Default;
+        }
+        catch (IOException)
+        {
+            return Themes.ThemeCatalog.Default;
+        }
+    }
+
+    public static void SaveTheme(string id) => File.WriteAllText(ThemePath, id);
 
     /// <summary>Reads a choice, or the first option if none was saved.</summary>
     public static T Load<T>()

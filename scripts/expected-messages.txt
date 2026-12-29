@@ -1,11 +1,16 @@
-Wants to run a command | npm test
+Wants to run a command | npm test | approve
 Has 2 questions for you | First: Which branch should this target?
-Wants to change files | src/homepage.css / Outside the project folder
+Wants to change files | src/homepage.css / Outside the project folder | approve
 Wants to read a file | Open T3 to see which file.
-An app needs your OK | Calendar: Create an event?
+An app needs your OK | Calendar: Create an event? | approve
 Wants to push code | Push to main? This also runs the project's Git hooks.
-Needs your permission | Use the network
+Needs your permission | Use the network | approve
 Wants to run a command | The details may include a secret, so they are hidden here. Review in T3.
+Wants to run a command | T3 can no longer pass on an answer
+Wants to run a command | T3 offers a plain yes | approve
+Wants to run a command | T3 offers no plain yes
+Wants to run a command | T3 adds a warning
+Wants to run a command | Hidden ‮ character
 Wants to link a computer | Link your Ubuntu computer.
 Needs a sign-in or secret | GitHub personal access token / Enter it in T3, not here.
 Wants to switch computers | Move this thread to Studio PC? Choose in T3.

@@ -39,6 +39,7 @@ internal sealed class PopupWindow : Window
 
         _view.ShowT3Requested += () => ShowT3Requested?.Invoke();
         _view.DismissRequested += () => DismissRequested?.Invoke();
+        _view.ApproveRequested += () => ApproveRequested?.Invoke();
         _view.ThemesRequested += () => ThemesRequested?.Invoke();
         PositionChanged += (_, _) => KeepInCorner();
 
@@ -57,7 +58,14 @@ internal sealed class PopupWindow : Window
 
     public event Action? DismissRequested;
 
+    public event Action? ApproveRequested;
+
     public event Action? ThemesRequested;
+
+    public void ShowApproving() => _view.ShowApproving();
+
+    /// <summary>Replaces the Approve button with a message.</summary>
+    public void ShowNotice(string text) => _view.ShowNotice(text);
 
     public void Display(PendingRequest request, Scene scene)
     {
