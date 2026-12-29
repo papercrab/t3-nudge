@@ -1,9 +1,11 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Avalonia.Threading;
 using T3Nudge.Themes;
 
 namespace T3Nudge;
@@ -28,6 +30,14 @@ internal sealed class NotificationView : Panel
         VerticalAlignment = VerticalAlignment.Top,
     };
 
+    private readonly ScrollViewer _bodyArea;
+    private readonly Button _approve = ActionButton("");
+    private readonly Grid _buttons = new() { Margin = new Thickness(0, 10, 0, 0) };
+
+    // A pop-up can appear under a click meant for something else, so Approve wakes up late.
+    private readonly DispatcherTimer _wake = new() { Interval = TimeSpan.FromMilliseconds(800) };
+    private bool _offersApprove;
+    private bool _hasReadAll;
     private readonly Button _showT3 = ActionButton("Show T3");
     private readonly Button _dismiss = ActionButton("Dismiss");
     private readonly TextBlock _themesText = new() { Text = "Change theme", FontSize = 14, TextDecorations = TextDecorations.Underline };
@@ -56,23 +66,34 @@ internal sealed class NotificationView : Panel
         Grid.SetColumn(_themes, 1);
         var kindRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { _kind, _themes } };
 
-        var buttons = new Grid { ColumnDefinitions = new ColumnDefinitions("*,12,*"), Margin = new Thickness(0, 10, 0, 0) };
-        Grid.SetColumn(_dismiss, 2);
-        buttons.Children.Add(_showT3);
-        buttons.Children.Add(_dismiss);
+        _approve.Click += (_, _) => ApproveOrReadOn();
+        _wake.Tick += (_, _) =>
+        {
+            _wake.Stop();
+            _approve.IsEnabled = true;
+        };
+        _buttons.Children.AddRange([_approve, _showT3, _dismiss]);
 
-        _body.Margin = new Thickness(0, 8, 0, 0);
+        _bodyArea = new ScrollViewer
+        {
+            Content = _body,
+            Margin = new Thickness(0, 8, 0, 0),
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+        };
+
+        // Not ScrollChanged, which stays silent when the next request is the same size.
+        _bodyArea.LayoutUpdated += (_, _) => CheckReadAll();
         var header = new StackPanel { Spacing = 3, Children = { _kicker, _title, kindRow } };
         var layout = new Grid
         {
             RowDefinitions = new RowDefinitions("Auto,*,Auto"),
             ClipToBounds = true,
         };
-        Grid.SetRow(_body, 1);
-        Grid.SetRow(buttons, 2);
+        Grid.SetRow(_bodyArea, 1);
+        Grid.SetRow(_buttons, 2);
         layout.Children.Add(header);
-        layout.Children.Add(_body);
-        layout.Children.Add(buttons);
+        layout.Children.Add(_bodyArea);
+        layout.Children.Add(_buttons);
 
         _text = new Border { Child = layout, ClipToBounds = true };
         Children.Add(_artwork);
@@ -84,6 +105,8 @@ internal sealed class NotificationView : Panel
     public event Action? ShowT3Requested;
 
     public event Action? DismissRequested;
+
+    public event Action? ApproveRequested;
 
     public event Action? ThemesRequested;
 
@@ -100,7 +123,65 @@ internal sealed class NotificationView : Panel
         _kind.Text = request.Kind;
         _body.Text = request.Body;
         _scene = scene;
+        _offersApprove = request.CanApprove;
+        _hasReadAll = false;
+        _bodyArea.Offset = default;
+        _body.InvalidateMeasure();
         ApplyScene();
+        CheckReadAll();
+    }
+
+    public void ShowApproving()
+    {
+        _wake.Stop();
+        _approve.IsEnabled = false;
+        _approve.Content = "Approving";
+    }
+
+    /// <summary>Replaces the Approve button with a message.</summary>
+    public void ShowNotice(string text)
+    {
+        _offersApprove = false;
+        _body.Text = text;
+        _bodyArea.Offset = default;
+        ApplyScene();
+    }
+
+    // Text that does not fit has to be scrolled through before it can be approved.
+    private void ApproveOrReadOn()
+    {
+        if (_hasReadAll)
+        {
+            ApproveRequested?.Invoke();
+        }
+        else
+        {
+            _bodyArea.PageDown();
+        }
+    }
+
+    private void CheckReadAll()
+    {
+        if (!_offersApprove || _hasReadAll)
+        {
+            return;
+        }
+
+        // Nothing is measured until the pop-up has been laid out.
+        var isLaidOut = _bodyArea.Viewport.Height > 0 && _body.IsMeasureValid && _body.IsArrangeValid;
+        _hasReadAll = isLaidOut && _bodyArea.Offset.Y + _bodyArea.Viewport.Height >= _bodyArea.Extent.Height - 2;
+        _approve.Content = _hasReadAll ? "Approve" : "Read more";
+        if (_hasReadAll)
+        {
+            _approve.IsEnabled = false;
+            _wake.Stop();
+            _wake.Start();
+        }
+        else
+        {
+            _wake.Stop();
+            _approve.IsEnabled = true;
+        }
     }
 
     private void ApplyScene()
@@ -112,7 +193,16 @@ internal sealed class NotificationView : Panel
 
         Width = _scene.CanvasSize.Width;
         Height = _scene.CanvasSize.Height;
-        _body.MaxLines = _scene.BodyMaxLines;
+        _body.MaxLines = _offersApprove ? 0 : _scene.BodyMaxLines;
+        _approve.IsVisible = _offersApprove;
+        _buttons.ColumnDefinitions = new ColumnDefinitions(_offersApprove ? "*,8,*,8,*" : "0,0,*,12,*");
+        Grid.SetColumn(_showT3, 2);
+        Grid.SetColumn(_dismiss, 4);
+        foreach (var button in new[] { _approve, _showT3, _dismiss })
+        {
+            button.FontSize = _offersApprove ? 16 : 18;
+        }
+
         _text.Margin = new Thickness(
             _scene.BodyRect.Left,
             _scene.BodyRect.Top,
@@ -127,13 +217,24 @@ internal sealed class NotificationView : Panel
         _title.Foreground = _body.Foreground = new SolidColorBrush(palette.Text);
         _themesText.Foreground = new SolidColorBrush(palette.Text);
         Paint(_themes, Colors.Transparent, Colors.Transparent, palette.Text, Colors.Transparent);
-        Paint(_showT3, palette.Accent, palette.AccentHover, palette.AccentForeground, palette.Accent);
+        foreach (var button in new[] { _approve, _showT3 })
+        {
+            if (button == _approve || !_offersApprove)
+            {
+                Paint(button, palette.Accent, palette.AccentHover, palette.AccentForeground, palette.Accent);
+            }
+            else
+            {
+                Paint(button, palette.Ghost, palette.GhostHover, palette.Text, palette.Border);
+            }
+        }
+
         Paint(_dismiss, palette.Ghost, palette.GhostHover, palette.Text, palette.Border);
     }
 
     private static void Paint(Button button, Color background, Color hover, Color foreground, Color border)
     {
-        foreach (var (state, fill) in new[] { ("", background), ("PointerOver", hover), ("Pressed", hover) })
+        foreach (var (state, fill) in new[] { ("", background), ("PointerOver", hover), ("Pressed", hover), ("Disabled", hover) })
         {
             button.Resources["ButtonBackground" + state] = new SolidColorBrush(fill);
             button.Resources["ButtonForeground" + state] = new SolidColorBrush(foreground);
@@ -152,7 +253,7 @@ internal sealed class NotificationView : Panel
     {
         Content = text,
         Height = 44,
-        FontSize = 18,
+        Padding = new Thickness(4, 0),
         FontWeight = FontWeight.Medium,
         BorderThickness = new Thickness(1),
         CornerRadius = new CornerRadius(22),

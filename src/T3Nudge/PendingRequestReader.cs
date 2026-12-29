@@ -4,14 +4,16 @@ namespace T3Nudge;
 
 /// <param name="Title">The T3 thread that is waiting.</param>
 /// <param name="Kind">What it wants, such as "Wants to run a command".</param>
-internal sealed record PendingRequest(string Id, string Title, string Kind, string Body);
+/// <param name="CanApprove">True when the pop-up shows everything needed to say yes from there.</param>
+internal sealed record PendingRequest(string Id, string ThreadId, string Title, string Kind, string Body, bool CanApprove);
 
 internal static class PendingRequestReader
 {
     // Approvals and questions. T3 handles auth_refresh and dynamic_tool_call without the
     // user, so they are left out. The turn item holds the text T3 shows for the request.
     private const string RuntimeQuery = """
-        select r.runtime_request_id, t.title, r.kind, i.payload_json
+        select r.runtime_request_id, t.title, r.kind, i.payload_json, r.thread_id,
+               json_extract(r.payload_json, '$.responseCapability.type') = 'live'
         from orchestration_v2_projection_runtime_requests r
         join orchestration_v2_projection_threads t on t.thread_id = r.thread_id
         left join orchestration_v2_projection_turn_items i
@@ -29,7 +31,7 @@ internal static class PendingRequestReader
     // its own rule for when they stop asking: a sign-in lasts as long as its run, and the
     // others until the user writes again or a later run completes.
     private const string CardQuery = """
-        select i.turn_item_id, t.title, i.type, i.payload_json
+        select i.turn_item_id, t.title, i.type, i.payload_json, i.thread_id, 0
         from orchestration_v2_projection_turn_items i
         join orchestration_v2_projection_threads t on t.thread_id = i.thread_id
         where i.status = 'waiting'
@@ -57,12 +59,12 @@ internal static class PendingRequestReader
         """;
 
     // Same location on Windows and Linux. T3CODE_HOME is T3's own override.
-    public static string DefaultDatabasePath { get; } = Path.Combine(
+    public static string T3Home { get; } =
         Environment.GetEnvironmentVariable("T3CODE_HOME") is { Length: > 0 } home
             ? home
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".t3"),
-        "userdata",
-        "statev2.sqlite");
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".t3");
+
+    public static string DefaultDatabasePath { get; } = Path.Combine(T3Home, "userdata", "statev2.sqlite");
 
     public static List<PendingRequest> Read(string databasePath)
     {
@@ -92,7 +94,9 @@ internal static class PendingRequestReader
         while (reader.Read())
         {
             var message = RequestMessage.For(Text(reader, 2), Text(reader, 3));
-            requests.Add(new(reader.GetString(0), Text(reader, 1), message.Headline, message.Body));
+            var isLive = !reader.IsDBNull(5) && reader.GetInt64(5) == 1;
+            requests.Add(new(
+                reader.GetString(0), Text(reader, 4), Text(reader, 1), message.Headline, message.Body, message.CanApprove && isLive));
         }
 
         return requests;

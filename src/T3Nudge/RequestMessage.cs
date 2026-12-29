@@ -6,13 +6,17 @@ namespace T3Nudge;
 /// <summary>Says in plain words what T3 is asking for.</summary>
 /// <param name="Headline">Short enough to sit beside the theme link on the smallest card.</param>
 /// <param name="Body">The request itself, or what to do when there is nothing safe to show.</param>
-internal sealed record RequestMessage(string Headline, string Body)
+/// <param name="CanApprove">True only for a yes-or-no request whose full text is in <paramref name="Body"/>.</param>
+internal sealed record RequestMessage(string Headline, string Body, bool CanApprove = false)
 {
-    private const int MaxBodyLength = 850;
+    private const int MaxBodyLength = 4000;
 
     private static readonly Regex Sensitive = new(
         @"(?i)password|token|secret|api[_ -]?key|bearer |private key|recovery code",
         RegexOptions.Compiled);
+
+    // Invisible and direction-changing characters can make text look like something it is not.
+    private static readonly Regex Misleading = new(@"[\p{Cc}\p{Cf}\p{Zl}\p{Zp}-[\r\n\t]]", RegexOptions.Compiled);
 
     /// <summary>One of each, for the test pop-up.</summary>
     public static readonly IReadOnlyList<RequestMessage> Samples =
@@ -33,10 +37,10 @@ internal sealed record RequestMessage(string Headline, string Body)
         var item = document.RootElement;
         return kind switch
         {
-            "command" => new("Wants to run a command", Detail(item, "Open T3 to see the command.")),
-            "file-change" => new("Wants to change files", Detail(item, "Open T3 to see the changes.")),
-            "file-read" => new("Wants to read a file", Detail(item, "Open T3 to see which file.")),
-            "permission" => new("Needs your permission", Detail(item, "Open T3 to see what it needs.")),
+            "command" => Approval("Wants to run a command", item, "Open T3 to see the command."),
+            "file-change" => Approval("Wants to change files", item, "Open T3 to see the changes."),
+            "file-read" => Approval("Wants to read a file", item, "Open T3 to see which file."),
+            "permission" => Approval("Needs your permission", item, "Open T3 to see what it needs."),
             "mcp-elicitation" when item.TryGetProperty("pushHooks", out var push) => Push(item, push),
             "mcp-elicitation" => App(item),
             "user_input" => Question(item),
@@ -58,9 +62,23 @@ internal sealed record RequestMessage(string Headline, string Body)
 
     private static RequestMessage App(JsonElement item)
     {
-        var detail = Detail(item, "Open T3 to see the request.");
-        return new("An app needs your OK", Text(item, "appName") is { } app ? $"{app}: {detail}" : detail);
+        var message = Approval("An app needs your OK", item, "Open T3 to see the request.");
+        return Text(item, "appName") is { } app ? message with { Body = $"{app}: {message.Body}" } : message;
     }
+
+    private static RequestMessage Approval(string headline, JsonElement item, string fallback)
+    {
+        var full = string.Join("\n", Details(item));
+        var body = Detail(item, fallback);
+        return new(headline, body, body == full && !Misleading.IsMatch(full) && OffersPlainApproval(item));
+    }
+
+    // T3 lists the answers when they differ from the usual ones. Leave it to T3 when a
+    // simple yes is not among them, or comes with a warning.
+    private static bool OffersPlainApproval(JsonElement item) =>
+        !item.TryGetProperty("options", out var options)
+        || (options.ValueKind == JsonValueKind.Array
+            && options.EnumerateArray().Any(option => Text(option, "decision") == "accept" && Text(option, "warning") is null));
 
     private static RequestMessage Push(JsonElement item, JsonElement push)
     {
@@ -86,9 +104,12 @@ internal sealed record RequestMessage(string Headline, string Body)
 
     private static string Detail(JsonElement item, string fallback)
     {
-        var parts = new[] { Text(item, "prompt"), Text(item, "reason") }.OfType<string>().Distinct().ToList();
+        var parts = Details(item);
         return parts.Count == 0 ? fallback : Safe(string.Join("\n", parts)) ?? Hidden;
     }
+
+    private static List<string> Details(JsonElement item) =>
+        new[] { Text(item, "prompt"), Text(item, "reason") }.OfType<string>().Distinct().ToList();
 
     /// <summary>Returns null for missing text, and for text that looks like it holds a secret.</summary>
     private static string? Safe(string? text) =>

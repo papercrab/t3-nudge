@@ -89,6 +89,7 @@ internal static class Program
                     request.Title,
                     request.Kind,
                     request.Body,
+                    request.CanApprove,
                 })));
             }
             else

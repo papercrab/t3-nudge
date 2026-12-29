@@ -16,14 +16,18 @@ internal sealed class App : Application
 
     private readonly IDesktop _desktop = Desktop.Create();
     private readonly HashSet<string> _dismissed = [];
-    private readonly Dictionary<ThemeId, NativeMenuItem> _themeItems = [];
+    private readonly Dictionary<string, NativeMenuItem> _themeItems = [];
+    private readonly NativeMenu _themeMenu = new();
     private readonly WindowIcon _icon = new(AssetLoader.Open(new Uri("avares://T3Nudge/Assets/icon.ico")));
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(2.5) };
     private PopupWindow _popup = null!;
     private TrayIcon _tray = null!;
     private ThemeWindow? _themeWindow;
+    private CreateThemeWindow? _createWindow;
     private NativeMenuItem _startAtLogin = null!;
-    private ThemeId _theme = Settings.Load<ThemeId>();
+    private string _theme = Settings.LoadTheme();
+    private ApproveButton _approveButton = Settings.Load<ApproveButton>();
+    private bool _isApproving;
     private PendingRequest? _shown;
     private int _demos;
 
@@ -44,6 +48,7 @@ internal sealed class App : Application
         _popup.Resize(Settings.Load<PopupSize>());
         _popup.ShowT3Requested += _desktop.ShowT3;
         _popup.DismissRequested += Dismiss;
+        _popup.ApproveRequested += Approve;
         _popup.ThemesRequested += OpenThemes;
 
         _tray = new TrayIcon
@@ -76,15 +81,7 @@ internal sealed class App : Application
 
     private NativeMenu CreateMenu()
     {
-        var themes = new NativeMenu();
-        foreach (var id in ThemeCatalog.All)
-        {
-            var item = new NativeMenuItem(ThemeCatalog.Get(id).Name) { ToggleType = NativeMenuItemToggleType.Radio };
-            item.Click += (_, _) => ChooseTheme(id);
-            _themeItems[id] = item;
-            themes.Add(item);
-        }
-
+        ListThemesInMenu();
         _startAtLogin = new NativeMenuItem("Start when I sign in")
         {
             ToggleType = NativeMenuItemToggleType.CheckBox,
@@ -96,11 +93,10 @@ internal sealed class App : Application
             _startAtLogin.IsChecked = Autostart.IsEnabled;
         };
 
-        MarkTheme(_theme);
         return
         [
             Item("Open T3 Nudge", OpenThemes),
-            new NativeMenuItem("Quick theme") { Menu = themes },
+            new NativeMenuItem("Quick theme") { Menu = _themeMenu },
             new NativeMenuItemSeparator(),
             Item("Show a test pop-up", DisplayDemo),
             Item("Show pending again", ShowPendingAgain),
@@ -108,6 +104,21 @@ internal sealed class App : Application
             new NativeMenuItemSeparator(),
             Item("Exit", () => ((IClassicDesktopStyleApplicationLifetime)ApplicationLifetime!).Shutdown()),
         ];
+    }
+
+    private void ListThemesInMenu()
+    {
+        _themeMenu.Items.Clear();
+        _themeItems.Clear();
+        foreach (var id in ThemeCatalog.All)
+        {
+            var item = new NativeMenuItem(ThemeCatalog.Get(id).Name) { ToggleType = NativeMenuItemToggleType.Radio };
+            item.Click += (_, _) => ChooseTheme(id);
+            _themeItems[id] = item;
+            _themeMenu.Add(item);
+        }
+
+        MarkTheme(_theme);
     }
 
     private void OpenThemes()
@@ -123,16 +134,82 @@ internal sealed class App : Application
             return;
         }
 
-        _themeWindow = new ThemeWindow(_theme, Settings.Load<Appearance>(), Settings.Load<PopupSize>(), _icon);
+        _themeWindow = new ThemeWindow(_theme, Settings.Load<Appearance>(), Settings.Load<PopupSize>(), _approveButton, _icon);
         _themeWindow.ThemeChosen += ChooseTheme;
         _themeWindow.AppearanceChosen += ChooseAppearance;
         _themeWindow.SizeChosen += ChooseSize;
         _themeWindow.TestRequested += DisplayDemo;
+        _themeWindow.ApproveButtonChosen += ChooseApproveButton;
+        _themeWindow.MakeRequested += OpenCreate;
+        _themeWindow.DeleteRequested += DeleteTheme;
         _themeWindow.Closed += (_, _) => _themeWindow = null;
         _themeWindow.Show();
     }
 
-    private void ChooseTheme(ThemeId id)
+    /// <param name="id">The theme to change, or null to make a new one.</param>
+    private void OpenCreate(string? id)
+    {
+        if (_createWindow is not null)
+        {
+            _createWindow.Activate(); // It may hold a theme that is not saved yet.
+            return;
+        }
+
+        _createWindow = new CreateThemeWindow(id is null ? null : ThemeCatalog.GetCustom(id), _icon);
+        _createWindow.Closed += (_, _) => _createWindow = null;
+        _createWindow.Saved += theme =>
+        {
+            try
+            {
+                var saved = ThemeCatalog.Save(theme, id);
+                _createWindow?.Close();
+                UseChangedThemes(saved);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                _createWindow?.ShowProblem($"The theme could not be saved. {e.Message}");
+            }
+        };
+        _createWindow.Show(_themeWindow!);
+    }
+
+    private void DeleteTheme(string id)
+    {
+        try
+        {
+            ThemeCatalog.Delete(id);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // The file is in use or protected, so the theme stays in the list.
+        }
+
+        UseChangedThemes(ThemeCatalog.Has(_theme) ? _theme : ThemeCatalog.Default);
+    }
+
+    private void UseChangedThemes(string selected)
+    {
+        _theme = selected;
+        Settings.SaveTheme(selected);
+        ListThemesInMenu();
+        _themeWindow?.ListThemes(selected);
+        if (_shown is { } request)
+        {
+            Display(request);
+        }
+    }
+
+    private void ChooseApproveButton(ApproveButton value)
+    {
+        _approveButton = value;
+        Settings.Save(value);
+        if (_shown is { } request)
+        {
+            Display(request);
+        }
+    }
+
+    private void ChooseTheme(string id)
     {
         MarkTheme(id);
         if (id == _theme)
@@ -141,7 +218,7 @@ internal sealed class App : Application
         }
 
         _theme = id;
-        Settings.Save(id);
+        Settings.SaveTheme(id);
         _themeWindow?.Select(id);
         if (_shown is { } request)
         {
@@ -149,7 +226,7 @@ internal sealed class App : Application
         }
     }
 
-    private void MarkTheme(ThemeId theme)
+    private void MarkTheme(string theme)
     {
         foreach (var (id, item) in _themeItems)
         {
@@ -233,19 +310,62 @@ internal sealed class App : Application
     private void DisplayDemo()
     {
         var message = RequestMessage.Samples[_demos++ % RequestMessage.Samples.Count];
-        Display(new(DemoId, "Test, nothing to review", message.Headline, $"Example: {message.Body}"));
+        Display(new(DemoId, "", "Test, nothing to review", message.Headline, $"Example: {message.Body}", message.CanApprove));
     }
 
     private void Display(PendingRequest request)
     {
         _shown = request;
-        _popup.Display(request, ThemeCatalog.Get(_theme).Next());
+        _isApproving = false;
+        // With --db, the requests are not from the T3 that would get the answer.
+        var canApprove = request.CanApprove
+            && _approveButton == ApproveButton.Shown
+            && (request.Id == DemoId || Program.DatabasePath == PendingRequestReader.DefaultDatabasePath);
+        _popup.Display(request with { CanApprove = canApprove }, ThemeCatalog.Get(_theme).Next());
     }
 
     private void Hide()
     {
         _shown = null;
         _popup.Hide();
+    }
+
+    private async void Approve()
+    {
+        if (_shown is not { } request || _isApproving)
+        {
+            return;
+        }
+
+        if (request.Id == DemoId)
+        {
+            _popup.ShowNotice("It works. This was only a test, so nothing was approved.");
+            return;
+        }
+
+        _isApproving = true;
+        _popup.ShowApproving();
+        var problem = await T3Approver.ApproveAsync(request);
+        if (problem is null)
+        {
+            _dismissed.Add(request.Id); // T3 can take a moment to mark it as answered.
+        }
+
+        // The pop-up may have moved on while T3 was answering.
+        if (_shown?.Id != request.Id)
+        {
+            return;
+        }
+
+        _isApproving = false;
+        if (problem is not null)
+        {
+            _popup.ShowNotice($"Not approved. {problem} Click Show T3 to answer there.");
+            return;
+        }
+
+        Hide();
+        Poll();
     }
 
     private void Dismiss()

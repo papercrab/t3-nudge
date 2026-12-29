@@ -8,7 +8,7 @@ internal static class SingleInstance
 {
     private const int AnyProcess = -1;
 
-    private static string PipeName => $"T3Nudge-{Environment.UserName}";
+    private static string PipeName => $"T3Nudge-{Environment.UserName}{(Settings.IsTestCopy ? "-test" : "")}";
 
     /// <summary>Calls <paramref name="opened"/> on a background thread each time the app is launched again.</summary>
     public static async Task ListenAsync(Action opened)

@@ -29,6 +29,11 @@ internal static class Autostart
     public static void Set(bool enabled)
     {
         Settings.Save(enabled ? StartAtLogin.On : StartAtLogin.Off);
+        if (Settings.IsTestCopy)
+        {
+            return;
+        }
+
         if (OperatingSystem.IsWindows())
         {
             SetWindows(enabled);

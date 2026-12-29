@@ -24,7 +24,7 @@ try {
   python -c "import sqlite3, pathlib, sys; db, sql = sys.argv[1], pathlib.Path(sys.argv[2]).read_text(encoding='utf-8'); con = sqlite3.connect(db); con.executescript(sql); con.commit()" $db (Join-Path $PSScriptRoot "sample-db.sql")
 
   $check = Invoke-Nudge @("check", "--db", $db)
-  if ($check.Output.Trim() -ne "12 pending") { throw "Expected '12 pending', got '$($check.Output)'" }
+  if ($check.Output.Trim() -ne "17 pending") { throw "Expected '17 pending', got '$($check.Output)'" }
 
   $null = Invoke-Nudge @("check", "--json", "--db", $db)
   python -c "import subprocess, sys; sys.exit(subprocess.run([sys.executable, sys.argv[1]], stdin=open(sys.argv[2], encoding='utf-8-sig')).returncode)" (Join-Path $PSScriptRoot "check-messages.py") (Join-Path $work "stdout.txt")
