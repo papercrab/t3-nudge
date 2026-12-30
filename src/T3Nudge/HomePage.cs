@@ -27,7 +27,8 @@ internal sealed class HomePage : UserControl
     private readonly TextBlock _picked = Ui.Text("", 15, FontWeight.SemiBold);
     private readonly TextBlock _said = Ui.Text("", 15, FontWeight.Medium);
     private readonly Border _message;
-    private readonly Slideshow _slides = new();
+    private readonly Slideshow _slides;
+    private readonly Border _current = Ui.Panel(new Panel());
     private readonly ComboBox _font = new() { MinWidth = 230, FontSize = 16 };
     private readonly Button _removeFont;
     private readonly Button _corner;
@@ -37,6 +38,7 @@ internal sealed class HomePage : UserControl
 
     public HomePage(string theme, Appearance appearance, PopupSize size, ApproveButton approve)
     {
+        _slides = new Slideshow(theme);
         _slides.BuiltInChosen += id => ThemeChosen?.Invoke(id);
         _slides.CommunityThemeChosen += chosen => CommunityThemeChosen?.Invoke(chosen);
         _slides.LinkRequested += link => LinkRequested?.Invoke(link);
@@ -49,7 +51,7 @@ internal sealed class HomePage : UserControl
         _message.IsVisible = false;
         AutomationProperties.SetLiveSetting(_said, AutomationLiveSetting.Polite);
 
-        _select = Ui.Button("Select", () => Pick(true));
+        _select = Ui.Button("Select several", () => Pick(true));
         _delete = Ui.Button("Delete", DeletePicked);
         _collect = Ui.Button("Make a collection", () => CollectionRequested?.Invoke(Picked()));
         _picked.VerticalAlignment = VerticalAlignment.Center;
@@ -77,6 +79,7 @@ internal sealed class HomePage : UserControl
                 {
                     Inset(Masthead()),
                     _message,
+                    Inset(_current),
                     Inset(_slides),
                     Inset(PopupSettings(appearance, size, approve)),
                     Heading("Your themes", "Made by you, or shared with you."),
@@ -154,7 +157,11 @@ internal sealed class HomePage : UserControl
     /// <summary>Offers the way back to the corner only if the pop-up was moved.</summary>
     public void ShowPlace() => _corner.IsVisible = Settings.LoadPlace() is not null;
 
-    public void Select(string id) => _cards[id].IsChecked = true;
+    public void Select(string id)
+    {
+        _cards[id].IsChecked = true;
+        ShowCurrent(id);
+    }
 
     public void ListThemes(string selected)
     {
@@ -163,7 +170,32 @@ internal sealed class HomePage : UserControl
         Fill(_mine, ThemeCatalog.CustomIds, selected);
         Fill(_builtIn, ThemeCatalog.BuiltInIds, selected);
         _slides.ShowFeatured();
+        ShowCurrent(selected);
         Pick(false);
+    }
+
+    // Says at the top which theme the pop-ups use, so nobody has to look for the marked card.
+    private void ShowCurrent(string id)
+    {
+        var theme = ThemeCatalog.Get(id);
+        _slides.ShowCurrent(id);
+        _current.Child = new WrapPanel
+        {
+            ItemSpacing = 24,
+            LineSpacing = 12,
+            Children =
+            {
+                new Viewbox { Width = 190, Height = 137, Child = Ui.Preview(theme.Next()) },
+                new StackPanel
+                {
+                    Spacing = 6,
+                    MaxWidth = 560,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Children = { Ui.InUse(), Ui.Title(theme.Name, 30), Ui.Note(theme.Description, 15) },
+                },
+            },
+        };
+        AutomationProperties.SetName(_current, $"In use now: {theme.Name}");
     }
 
     private static WrapPanel Cards() => new() { ItemSpacing = 16, LineSpacing = 16, Margin = new Thickness(8, 0) };
@@ -291,13 +323,7 @@ internal sealed class HomePage : UserControl
     {
         var theme = ThemeCatalog.Get(id);
         var custom = ThemeCatalog.GetCustom(id);
-        var inUse = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = 2,
-            Children = { new Diamonds(), Ui.Text("In use", 13, FontWeight.Bold) },
-        };
-        DockPanel.SetDock(inUse, Dock.Right);
+        var inUse = Ui.InUse();
         var about = Ui.Note(theme.Description, 13.5);
         about.MaxLines = 2;
         about.MinHeight = 36;
@@ -307,7 +333,7 @@ internal sealed class HomePage : UserControl
             Spacing = 3,
             Children =
             {
-                new DockPanel { Children = { inUse, new TextBlock { Text = theme.Name, FontSize = 17, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis } } },
+                new TextBlock { Text = theme.Name, FontSize = 17, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis },
                 about,
             },
         };
@@ -331,12 +357,13 @@ internal sealed class HomePage : UserControl
         AutomationProperties.SetName(option, $"{theme.Name}. {theme.Description}");
         option.Template = new FuncControlTemplate<RadioButton>((button, _) =>
         {
-            var card = Ui.Panel(new ContentPresenter { [!ContentPresenter.ContentProperty] = button[!ContentControl.ContentProperty] }, 14);
-            card.BorderThickness = new Thickness(2);
+            var content = new ContentPresenter { [!ContentPresenter.ContentProperty] = button[!ContentControl.ContentProperty], Margin = new Thickness(13) };
+            var card = Ui.Panel(new Panel { Children = { content, inUse } }, 0);
+            card.BorderThickness = new Thickness(3);
             void Paint()
             {
                 inUse.IsVisible = button.IsChecked == true;
-                Ui.Outline(card, button.IsChecked == true || button.IsPointerOver);
+                Ui.Outline(card, button.IsChecked == true, button.IsPointerOver);
             }
 
             button.PropertyChanged += (_, change) =>

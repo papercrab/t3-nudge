@@ -21,6 +21,7 @@ internal static class Ui
     public const string EdgeKey = "NudgeEdge";
     public const string AccentKey = "NudgeAccent";
 
+    private const string OnAccentKey = "NudgeOnAccent";
     private const string CardKey = "NudgeCard";
     private const string QuietKey = "NudgeQuiet";
 
@@ -95,9 +96,27 @@ internal static class Ui
         return panel;
     }
 
-    /// <summary>Marks a card as picked, pointed at, or neither.</summary>
-    public static void Outline(Border card, bool strong) =>
-        card[!Border.BorderBrushProperty] = new DynamicResourceExtension(strong ? AccentKey : CardKey);
+    /// <summary>Marks a card as picked, pointed at, or neither. Pointing never looks like picking.</summary>
+    public static void Outline(Border card, bool picked, bool pointedAt) =>
+        card[!Border.BorderBrushProperty] = new DynamicResourceExtension(picked ? AccentKey : pointedAt ? EdgeKey : CardKey);
+
+    /// <summary>The one solid label in the window, for the theme the pop-ups use now.</summary>
+    public static Border InUse()
+    {
+        var words = Text("In use now", 14, FontWeight.Bold);
+        var check = new Avalonia.Controls.Shapes.Path { Data = Geometry.Parse("M1,5 L4.5,9 L11,1"), StrokeThickness = 2.2, VerticalAlignment = VerticalAlignment.Center };
+        words[!TextBlock.ForegroundProperty] = new DynamicResourceExtension(OnAccentKey);
+        check[!Avalonia.Controls.Shapes.Shape.StrokeProperty] = new DynamicResourceExtension(OnAccentKey);
+        var label = new Border
+        {
+            Padding = new Thickness(10, 4),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Top,
+            Child = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7, Children = { check, words } },
+        };
+        label[!Border.BackgroundProperty] = new DynamicResourceExtension(AccentKey);
+        return label;
+    }
 
     /// <summary>A labeled box to type in.</summary>
     public static StackPanel Field(string label, TextBox box)
@@ -147,6 +166,7 @@ internal static class Ui
         [EdgeKey] = Brush.Parse(edge),
         [QuietKey] = Brush.Parse(quiet),
         [AccentKey] = Brush.Parse(accent),
+        [OnAccentKey] = Brush.Parse(onInk),
 
         // These names belong to the Fluent controls.
         ["ButtonBackground"] = Brush.Parse(button),
