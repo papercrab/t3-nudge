@@ -9,7 +9,10 @@ namespace T3Nudge.Themes;
 /// <summary>What a user-made theme file holds: colors and shapes, never code.</summary>
 internal sealed record CustomThemeFile(
     string? Name, string? Description, CustomColors? Light, CustomColors? Dark, double? Corner, CustomShape[]? Behind, CustomShape[]? Front,
-    string? Credit = null, string? Collection = null);
+    string? Credit = null, string? Collection = null, CustomPicture?[]? More = null);
+
+/// <summary>Another picture that takes turns with the first. Colors it leaves out come from the first.</summary>
+internal sealed record CustomPicture(CustomColors? Light, CustomColors? Dark, double? Corner, CustomShape[]? Behind, CustomShape[]? Front);
 
 internal sealed record CustomColors(string? Box, string? Outline, string? Text, string? Muted, string? Button, string? ButtonText);
 
@@ -22,11 +25,12 @@ internal sealed class ThemeFormatException(string message) : Exception(message);
 /// <summary>A theme made from a <see cref="CustomThemeFile"/>, checked so that the text stays readable.</summary>
 /// <param name="Credit">Who made it, if they said.</param>
 /// <param name="Collection">The set it belongs to, if any.</param>
-internal sealed record CustomTheme(string Name, string Description, string? Credit, string? Collection, string Json, Scene Scene)
+/// <param name="Pictures">At least one. Each notification gets the next.</param>
+internal sealed record CustomTheme(string Name, string Description, string? Credit, string? Collection, string Json, IReadOnlyList<Scene> Pictures)
 {
     public const int NameLength = 40;
     public const int DescriptionLength = 120;
-
+    public const int MostPictures = 5;
 
     private const int MaxLength = 200_000;
     private const int MaxShapes = 150;
@@ -36,6 +40,7 @@ internal sealed record CustomTheme(string Name, string Description, string? Cred
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         PropertyNameCaseInsensitive = true,
         AllowTrailingCommas = true,
+        NumberHandling = JsonNumberHandling.AllowReadingFromString,
         ReadCommentHandling = JsonCommentHandling.Skip,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         WriteIndented = true,
@@ -44,7 +49,10 @@ internal sealed record CustomTheme(string Name, string Description, string? Cred
     private static readonly Regex PathText = new(@"^[MmLlHhVvCcSsQqTtAaZz0-9eE\s,.+-]+$", RegexOptions.Compiled);
     private static readonly Regex HexColor = new("^#[0-9a-fA-F]{6}$", RegexOptions.Compiled);
 
-    public BoxTheme ToBoxTheme() => new(Name, Description, new Deck([Scene], _ => Name));
+    /// <summary>The picture that stands for the whole theme.</summary>
+    public Scene Scene => Pictures[0];
+
+    public BoxTheme ToBoxTheme() => new(Name, Description, new Deck(Pictures, scene => scene));
 
     /// <summary>The same drawing with other words on it. An empty name or description gets a stock one.</summary>
     public CustomTheme With(string? name, string? description, string? credit, string? collection)
@@ -84,9 +92,13 @@ internal sealed record CustomTheme(string Name, string Description, string? Cred
             throw new ThemeFormatException("The theme has no colors.");
         }
 
-        var behind = file.Behind ?? [];
-        var front = file.Front ?? [];
-        if (behind.Length + front.Length > MaxShapes)
+        // A picture with nothing in it is left out rather than losing the whole theme.
+        var more = (file.More ?? []).OfType<CustomPicture>()
+            .Where(picture => (picture.Behind?.Length ?? 0) + (picture.Front?.Length ?? 0) > 0)
+            .Take(MostPictures - 1)
+            .ToArray();
+        CustomPicture[] pictures = [new(light, dark, file.Corner, file.Behind, file.Front), .. more];
+        if (pictures.Any(picture => (picture.Behind?.Length ?? 0) + (picture.Front?.Length ?? 0) > MaxShapes))
         {
             throw new ThemeFormatException("That theme has too many shapes.");
         }
@@ -95,10 +107,14 @@ internal sealed record CustomTheme(string Name, string Description, string? Cred
         var description = Short(file.Description, DescriptionLength) ?? "A custom theme.";
         var credit = Short(file.Credit, NameLength);
         var collection = Short(file.Collection, NameLength);
-        var corner = file.Corner is { } value && double.IsFinite(value) ? Math.Clamp(value, 0, 64) : 32;
-        var scene = new CustomScene(Palette(light, false), Palette(dark, true), corner, Shapes(behind), Shapes(front));
-        var json = JsonSerializer.Serialize(file with { Name = name, Description = description, Credit = credit, Collection = collection }, Options);
-        return new(name, description, credit, collection, json, scene);
+        var scenes = pictures.Select(picture => (Scene)new CustomScene(
+            Palette(picture.Light ?? light, false),
+            Palette(picture.Dark ?? dark, true),
+            (picture.Corner ?? file.Corner) is { } value && double.IsFinite(value) ? Math.Clamp(value, 0, 64) : 32,
+            Shapes(picture.Behind ?? []),
+            Shapes(picture.Front ?? []))).ToArray();
+        var tidy = file with { Name = name, Description = description, Credit = credit, Collection = collection, More = more.Length > 0 ? more : null };
+        return new(name, description, credit, collection, JsonSerializer.Serialize(tidy, Options), scenes);
     }
 
     private static string? Short(string? text, int length)

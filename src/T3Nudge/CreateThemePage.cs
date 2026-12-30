@@ -13,6 +13,8 @@ namespace T3Nudge;
 /// <summary>Turns a description into a theme. Nothing is kept until the user saves it.</summary>
 internal sealed class CreateThemePage : UserControl
 {
+    private const int UsualPictures = 3; // As many as most ready-made themes.
+
     private readonly IReadOnlyList<ThemeMaker> _makers = ThemeMaker.FindAll();
     private readonly TextBox _wish = new()
     {
@@ -23,6 +25,7 @@ internal sealed class CreateThemePage : UserControl
         MaxLength = 2000,
     };
 
+    private readonly RadioButton[] _counts = Enumerable.Range(1, CustomTheme.MostPictures).Select(CountOption).ToArray();
     private readonly TextBlock _hint = Ui.Text("", 16);
     private readonly ComboBox _maker = new() { FontSize = 15 };
     private readonly Button _make;
@@ -61,6 +64,18 @@ internal sealed class CreateThemePage : UserControl
         AutomationProperties.SetName(_maker, "Who draws it");
         AutomationProperties.SetName(_paste, "Theme to show");
 
+        var counts = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 20 };
+        counts.Children.AddRange(_counts);
+        var howMany = new StackPanel
+        {
+            Spacing = 2,
+            Children =
+            {
+                Ui.Text("How many pictures should take turns?", 16),
+                counts,
+                Ui.Note("Each new pop-up shows a different one. More pictures take longer to draw and use more of your AI plan.", 13.5),
+            },
+        };
         var privacy = _makers.Count == 0
             ? "To draw it here you need Claude Code or Codex. You can also use any AI chat, with the steps below."
             : $"{string.Join(" or ", _makers.Select(maker => maker.Name))} draws it with your own account, so it counts toward your usage there. Only your description and the drawing are sent.";
@@ -117,6 +132,7 @@ internal sealed class CreateThemePage : UserControl
             _leaving,
             _hint,
             _wish,
+            howMany,
             Ui.Row(_make, _maker, _cancel),
             Ui.Note(privacy, 13.5),
             _progress,
@@ -133,6 +149,8 @@ internal sealed class CreateThemePage : UserControl
     }
 
     public event Action? BackRequested;
+
+    private int Count => Array.FindIndex(_counts, option => option.IsChecked == true) + 1;
 
     /// <summary>Raised with the finished theme, and whether to use it now.</summary>
     public event Action<CustomTheme, bool>? Saved;
@@ -209,6 +227,7 @@ internal sealed class CreateThemePage : UserControl
         _hint.Text = theme is null ? "What would you like to see around your messages?" : "Want something different? Say what to change.";
         _wish.Watermark = theme is null ? "For example: a sleepy orange cat with a ball of yarn" : "For example: make the ears bigger and use darker colors";
         _make.Content = theme is null ? "Draw my theme" : "Redraw it";
+        _counts[(theme?.Pictures.Count ?? UsualPictures) - 1].IsChecked = true;
         _previews.Children.Clear();
         if (theme is null)
         {
@@ -216,15 +235,18 @@ internal sealed class CreateThemePage : UserControl
         }
 
         (_name.Text, _about.Text) = (theme.Name, theme.Description);
+        var several = theme.Pictures.Count > 1;
+        foreach (var (picture, number) in theme.Pictures.Select((picture, i) => (picture, i + 1)))
         foreach (var variant in new[] { ThemeVariant.Light, ThemeVariant.Dark })
         {
+            var mode = variant == ThemeVariant.Light ? "light mode" : "dark mode";
             _previews.Children.Add(new StackPanel
             {
                 Spacing = 4,
                 Children =
                 {
-                    Ui.Note(variant == ThemeVariant.Light ? "In light mode" : "In dark mode"),
-                    new Viewbox { Width = 335, Child = new ThemeVariantScope { RequestedThemeVariant = variant, Child = Ui.Preview(theme.Scene) } },
+                    Ui.Note(several ? $"Picture {number}, {mode}" : $"In {mode}"),
+                    new Viewbox { Width = 335, Child = new ThemeVariantScope { RequestedThemeVariant = variant, Child = Ui.Preview(picture) } },
                 },
             });
         }
@@ -245,7 +267,7 @@ internal sealed class CreateThemePage : UserControl
 
     private async Task MakeAsync()
     {
-        var wish = _wish.Text?.Trim();
+        var (wish, count) = (Wish(), Count);
         if (_work is not null || _maker.SelectedIndex < 0)
         {
             return;
@@ -264,9 +286,11 @@ internal sealed class CreateThemePage : UserControl
         ShowElapsed();
         try
         {
-            ShowRedrawn(await _makers[_maker.SelectedIndex].MakeAsync(wish, Unsigned(), work.Token));
+            ShowRedrawn(await _makers[_maker.SelectedIndex].MakeAsync(wish, Unsigned(), count, work.Token));
             _wish.Text = "";
-            _status.Text = "Here it is. Name it and save it, or say what to change.";
+            _status.Text = _theme!.Pictures.Count < count
+                ? $"Here it is, but with {_theme.Pictures.Count} of the {count} pictures. Save it, or choose {count} again and redraw it."
+                : "Here it is. Name it and save it, or say what to change.";
         }
         catch (ThemeFormatException e)
         {
@@ -283,12 +307,26 @@ internal sealed class CreateThemePage : UserControl
         }
     }
 
+    // Asking for another number of pictures is a wish of its own.
+    private string? Wish() =>
+        _wish.Text?.Trim() is { Length: > 0 } wish ? wish
+        : _theme is null || Count == _theme.Pictures.Count ? null
+        : "Only change the number of pictures.";
+
+    private static RadioButton CountOption(int count)
+    {
+        var option = new RadioButton { Content = $"{count}", GroupName = "pictures", FontSize = 16, MinWidth = 0 };
+        AutomationProperties.SetName(option, count == 1 ? "1 picture" : $"{count} pictures");
+        return option;
+    }
+
     // The assistant only needs the drawing, not who made it.
     private CustomTheme? Unsigned() => _theme?.With(_theme.Name, _theme.Description, null, null);
 
     private void Busy(bool busy)
     {
         _make.IsEnabled = _maker.IsEnabled = _saving.IsEnabled = !busy;
+        Array.ForEach(_counts, option => option.IsEnabled = !busy);
         _cancel.IsVisible = _progress.IsVisible = busy;
         _clock.IsEnabled = busy;
     }
@@ -298,7 +336,7 @@ internal sealed class CreateThemePage : UserControl
 
     private async Task CopyAsync()
     {
-        var wish = _wish.Text?.Trim();
+        var wish = Wish();
         if (string.IsNullOrEmpty(wish))
         {
             _status.Text = "Describe your theme first, then copy the request.";
@@ -308,7 +346,7 @@ internal sealed class CreateThemePage : UserControl
 
         if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
         {
-            await clipboard.SetTextAsync(ThemeMaker.Instructions(wish, Unsigned()));
+            await clipboard.SetTextAsync(ThemeMaker.Instructions(wish, Unsigned(), Count));
             _status.Text = "Copied. Now paste it into your AI chat.";
         }
     }

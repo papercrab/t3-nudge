@@ -339,7 +339,7 @@ internal sealed class HomePage : UserControl
         };
         if (custom is not null)
         {
-            var byline = Ui.Note(Ui.Byline(custom.Credit, custom.Collection), 13);
+            var byline = Ui.Note(Ui.Byline(custom.Credit, custom.Collection, custom.Pictures.Count), 13);
             byline.MaxLines = 1;
             byline.TextTrimming = TextTrimming.CharacterEllipsis;
             words.Children.Add(byline);

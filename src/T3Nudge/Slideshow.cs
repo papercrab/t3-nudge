@@ -90,7 +90,7 @@ internal sealed class Slideshow : UserControl
             var theme = ThemeCatalog.Get(id);
             var custom = ThemeCatalog.GetCustom(id);
             return new Slide(
-                theme.Name, theme.Description, custom is null ? "By T3 Nudge" : Ui.Byline(custom.Credit, custom.Collection),
+                theme.Name, theme.Description, custom is null ? "By T3 Nudge" : Ui.Byline(custom.Credit, custom.Collection, custom.Pictures.Count),
                 theme.Next, () => BuiltInChosen?.Invoke(id), current => current == id, null);
         }).ToList());
     }
@@ -109,7 +109,7 @@ internal sealed class Slideshow : UserControl
         Show("Top themes from the community", themes.Select(top => new Slide(
             top.Theme.Name,
             top.Theme.Description,
-            $"{Ui.Byline(top.Theme.Credit, top.Theme.Collection)}  ·  {(top.Votes == 1 ? "1 vote" : $"{top.Votes} votes")}",
+            $"{Ui.Byline(top.Theme.Credit, top.Theme.Collection, top.Theme.Pictures.Count)}  ·  {(top.Votes == 1 ? "1 vote" : $"{top.Votes} votes")}",
             () => top.Theme.Scene,
             () => CommunityThemeChosen?.Invoke(top.Theme),
             current => ThemeCatalog.GetCustom(current)?.Json == top.Theme.Json,
