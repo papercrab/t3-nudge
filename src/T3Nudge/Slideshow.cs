@@ -149,6 +149,7 @@ internal sealed class Slideshow : UserControl
         AutomationProperties.SetName(_place, $"Theme {_current + 1} of {_slides.Count}");
         _use = Ui.Button("Use this theme", slide.Use, main: true);
         _inUse = Ui.InUse();
+        _inUse.VerticalAlignment = VerticalAlignment.Center;
         MarkSlide();
         var actions = Ui.Row(_use, _inUse);
         if (slide.Page is { } page)

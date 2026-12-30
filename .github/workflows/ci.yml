@@ -34,6 +34,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
+      - run: python3 scripts/check-brand.py
       - run: sudo apt-get update && sudo apt-get install -y sqlite3
       - run: scripts/package-deb.sh
       - run: dpkg-deb --info artifacts/*.deb && dpkg-deb --contents artifacts/*.deb | grep -E 't3-nudge|T3Nudge'

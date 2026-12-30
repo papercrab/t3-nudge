@@ -352,7 +352,7 @@ internal sealed class HomePage : UserControl
             Width = CardWidth,
             Cursor = new Cursor(StandardCursorType.Hand),
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
-            Content = new StackPanel { Spacing = 12, Children = { new Viewbox { Height = 176, Child = Ui.Preview(theme.Next()) }, words } },
+            Content = new StackPanel { Spacing = 12, Children = { new Viewbox { Height = 176, Margin = new Thickness(0, 20, 0, 0), Child = Ui.Preview(theme.Next()) }, words } },
         };
         AutomationProperties.SetName(option, $"{theme.Name}. {theme.Description}");
         option.Template = new FuncControlTemplate<RadioButton>((button, _) =>

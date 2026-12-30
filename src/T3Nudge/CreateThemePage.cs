@@ -94,7 +94,7 @@ internal sealed class CreateThemePage : UserControl
             : $"{string.Join(" or ", _makers.Select(maker => maker.Name))} draws it with your own account, so it counts toward your usage there. Only your description and the drawing are sent.";
         var otherWay = new Expander
         {
-            Header = "Use a different AI chat, or paste a theme from a friend",
+            Header = Ui.Text("Use a different AI chat, or paste a theme from a friend"),
             IsExpanded = _makers.Count == 0,
             HorizontalAlignment = HorizontalAlignment.Stretch,
             Content = new StackPanel
@@ -189,6 +189,18 @@ internal sealed class CreateThemePage : UserControl
         || (_about.Text ?? "") != theme.Description
         || (_credit.Text ?? "") != (theme.Credit ?? "")
         || (_collection.Text ?? "") != (theme.Collection ?? "")));
+
+    /// <summary>Points out unsaved work. Closing a second time leaves anyway.</summary>
+    public bool AsksBeforeClosing()
+    {
+        if (!HasChanges || _leaving.IsVisible)
+        {
+            return false;
+        }
+
+        GoBack();
+        return true;
+    }
 
     private void GoBack()
     {

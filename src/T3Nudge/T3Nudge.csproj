@@ -8,6 +8,8 @@
     <AssemblyName>T3Nudge</AssemblyName>
     <Version>0.7.0</Version>
     <Authors>papercrab</Authors>
+    <Company>Paper Crab</Company>
+    <Copyright>Copyright (c) 2026 Paper Crab</Copyright>
     <Product>T3 Nudge</Product>
     <AssemblyTitle>T3 Nudge</AssemblyTitle>
     <ApplicationIcon>Assets/icon.ico</ApplicationIcon>
