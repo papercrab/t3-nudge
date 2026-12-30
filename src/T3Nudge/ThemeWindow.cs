@@ -11,7 +11,7 @@ internal sealed class ThemeWindow : Window
 
     /// <summary>What previews show: plain words, so the drawing is what stands out.</summary>
     public static readonly PendingRequest Sample = new(
-        "sample", "", "Your project", "Needs your OK", "Ready to check the new sign-in page. Shall I start?", true);
+        "sample", "", "Your project", "Needs your OK", "The new sign-in page is ready to test. Start now?", true);
 
     private readonly HomePage _home;
     private string _theme;
