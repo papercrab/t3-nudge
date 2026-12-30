@@ -1,0 +1,26 @@
+name: Share a theme
+description: Share a theme you made with everyone who uses T3 Nudge.
+title: "Theme: "
+labels: [theme-submission]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        T3 Nudge has already copied your theme. Paste it below and submit.
+        This page is public, and so is the name in your theme. Once it is checked, your theme joins the community slideshow.
+        People vote with a thumbs up on this page.
+  - type: textarea
+    id: theme
+    attributes:
+      label: Your theme
+      description: Click in the box and press Ctrl+V.
+      render: json
+    validations:
+      required: true
+  - type: checkboxes
+    id: rights
+    attributes:
+      label: Sharing
+      options:
+        - label: I made this theme, or have permission to share it, and anyone may use it in T3 Nudge for free.
+          required: true

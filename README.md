@@ -49,11 +49,11 @@ behind the small **^**) and choose **Exit**. To remove it, turn off
 
 ### Ubuntu 24.04 (Intel/AMD, 64-bit)
 
-1. Download `t3-nudge_0.6.0_amd64.deb` from the [latest release](https://github.com/papercrab/t3-nudge/releases/latest) to Downloads.
+1. Download `t3-nudge_0.7.0_amd64.deb` from the [latest release](https://github.com/papercrab/t3-nudge/releases/latest) to Downloads.
 2. Open **Terminal** and run:
 
    ```bash
-   sudo apt install ~/Downloads/t3-nudge_0.6.0_amd64.deb
+   sudo apt install ~/Downloads/t3-nudge_0.7.0_amd64.deb
    ```
 
 3. Open **T3 Nudge** from the app menu.
@@ -82,11 +82,11 @@ To stop it, click the blue speech-bubble icon in the top bar and choose **Exit**
 - It wakes up a moment after the pop-up appears, so a stray click does not approve something.
 - If T3 Code is set to full access, it seldom asks, so you will seldom see the button.
 
-To remove the button, open T3 Nudge and untick **Approve button on pop-ups**.
+To remove the button, open T3 Nudge and untick **Show the Approve button**.
 
 ## Themes
 
-![The T3 Nudge window, with nine built-in themes and three pop-up sizes](docs/themes.png)
+![The T3 Nudge window, with a theme slideshow, your own themes and ready-made ones](docs/themes.png)
 
 | Theme | What you see |
 | --- | --- |
@@ -114,15 +114,39 @@ icon near the clock (Windows, sometimes behind the **^**) or in the top bar (Ubu
 ### Make your own
 
 1. Open T3 Nudge and click **Make your own theme**.
-2. Describe it, such as "a sleepy orange cat with a ball of yarn", and click **Make theme**.
-3. Ask for changes until you like it, then click **Save and use**.
+2. Describe it, such as "a sleepy orange cat with a ball of yarn", and click **Draw my theme**.
+3. Ask for changes until you like it. Give it a name and put your own name in **Made by**.
+4. Click **Save and use**, or **Save for later**. **Back to themes** returns to the main page.
 
 This uses Claude Code or Codex if you have one, with your own account and its usage limits.
-With any other AI chat, open **Use another assistant, or paste a theme** and follow the steps.
+With any other AI chat, open **Use a different AI chat, or paste a theme from a friend** and follow the steps.
 
-Your themes are saved as small files in `%APPDATA%\T3Nudge\themes` on Windows or
-`~/.config/T3Nudge/themes` on Ubuntu. To share one, send the file. The other person pastes its
-text in the same place. A theme holds only colors and shapes, so it cannot run anything.
+Your themes are listed under **Your themes**, where you can edit, share or delete each one. Click
+**Select** to delete several at once. They are saved as small files in `%APPDATA%\T3Nudge\themes`
+on Windows or `~/.config/T3Nudge/themes` on Ubuntu.
+
+### Share themes
+
+Click **Share** under one of your themes:
+
+- **Share with everyone** copies the theme and opens a GitHub page to paste it into. You need a
+  GitHub account, and the page is public. Themes are checked before they join the community slideshow.
+- **Save a file to send** makes a file. A friend opens it with **Add a theme file**.
+- **Copy to paste in a message** copies it as text.
+
+A theme holds only words, colors and shapes, so it cannot run anything.
+
+To see what others made, click **Show top community themes** in the slideshow. The ones with the most
+votes come first. To vote, click **Vote on GitHub** and give the theme a thumbs up.
+
+### Make an NFT collection
+
+Under **Your themes**, click **Select**, tick some themes and click **Make a collection**. T3 Nudge saves
+a folder with a picture of each theme and its details in the ERC-721 metadata format that NFT marketplaces use.
+
+T3 Nudge does not mint anything, sell anything or connect to a wallet. You do that with a marketplace
+or minting tool you choose. Minting is public, can cost money and usually cannot be undone. Only mint
+work you made.
 
 ## Details
 
@@ -154,11 +178,12 @@ T3 Nudge never writes to T3's files. Approvals go through T3 Code itself.
 | Link or move to another computer | Wants to link a computer, Wants to switch computers |
 | Send feedback to T3 | Wants to send T3 feedback |
 
-Each click on **Show a test pop-up** shows a different example, labeled as a test.
+Each click on **Try it out** shows a different example, labeled as a test.
 
 ## Privacy
 
-- The app contacts nothing on the internet by itself.
+- The app contacts nothing on the internet by itself, unless you turn on **Show top community themes**.
+  Then it gets the list from GitHub each time you open its window. GitHub sees your IP address, as with any website.
 - **Approve** asks T3's own command-line tool for a permission that lasts two minutes, then sends
   your answer to T3 Code on this computer. The permission is not saved.
 - **Make theme** runs your Claude Code or Codex, which sends your description to that service.
@@ -196,11 +221,15 @@ src/T3Nudge/
   App.cs                    tray icon, polling
   T3Approver.cs             sends an approval to T3 Code
   Command.cs                runs the T3, Claude Code and Codex tools
-  CreateThemeWindow.cs      make your own theme
   PopupWindow.cs            the floating window
   NotificationView.cs       text and buttons, shared with the previews
   GlassPane.cs              blur and tint for the glass themes
-  ThemeWindow.cs            theme chooser
+  ThemeWindow.cs            the main window, one page at a time
+  HomePage.cs               slideshow, settings and the list of themes
+  Slideshow.cs              featured and community themes
+  CreateThemePage.cs        make, name and credit a theme
+  CollectionPage.cs         prepare an NFT collection
+  Ui.cs                     shared look of the window
   Themes/                   artwork, one file per theme, and themes users make
   T3Theme.cs                T3's light and dark colors
   Settings.cs               saved choices
@@ -221,6 +250,12 @@ to run a separate test copy with its own settings.
 Create a file in `Themes/` that returns a `BoxTheme`, and add it to
 `ThemeCatalog`. Keep artwork outside `Scene.Body`, where the text goes. For a glass
 theme, use `ObjectScene`, which blurs what is behind the text so it stays readable.
+
+## Approve a community theme
+
+For the project owner. Shared themes arrive as issues labeled `theme-submission`. Paste one into
+T3 Nudge to see it, then add the label `community-theme` to list it. Remove the label or close the
+issue to take it down. The poster can still edit the issue afterwards, so look again now and then.
 
 ## License
 

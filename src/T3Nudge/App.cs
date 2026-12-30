@@ -2,7 +2,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform;
-using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
 using T3Nudge.Platform;
 using T3Nudge.Themes;
@@ -23,7 +22,6 @@ internal sealed class App : Application
     private PopupWindow _popup = null!;
     private TrayIcon _tray = null!;
     private ThemeWindow? _themeWindow;
-    private CreateThemeWindow? _createWindow;
     private NativeMenuItem _startAtLogin = null!;
     private string _theme = Settings.LoadTheme();
     private ApproveButton _approveButton = Settings.Load<ApproveButton>();
@@ -36,7 +34,8 @@ internal sealed class App : Application
     public override void Initialize()
     {
         Name = "T3 Nudge";
-        Styles.Add(new FluentTheme());
+        Styles.Add(Ui.Theme());
+        Resources = Ui.Colors();
         RequestedThemeVariant = T3Theme.Variant(Settings.Load<Appearance>());
     }
 
@@ -140,51 +139,9 @@ internal sealed class App : Application
         _themeWindow.SizeChosen += ChooseSize;
         _themeWindow.TestRequested += DisplayDemo;
         _themeWindow.ApproveButtonChosen += ChooseApproveButton;
-        _themeWindow.MakeRequested += OpenCreate;
-        _themeWindow.DeleteRequested += DeleteTheme;
+        _themeWindow.ThemesChanged += UseChangedThemes;
         _themeWindow.Closed += (_, _) => _themeWindow = null;
         _themeWindow.Show();
-    }
-
-    /// <param name="id">The theme to change, or null to make a new one.</param>
-    private void OpenCreate(string? id)
-    {
-        if (_createWindow is not null)
-        {
-            _createWindow.Activate(); // It may hold a theme that is not saved yet.
-            return;
-        }
-
-        _createWindow = new CreateThemeWindow(id is null ? null : ThemeCatalog.GetCustom(id), _icon);
-        _createWindow.Closed += (_, _) => _createWindow = null;
-        _createWindow.Saved += theme =>
-        {
-            try
-            {
-                var saved = ThemeCatalog.Save(theme, id);
-                _createWindow?.Close();
-                UseChangedThemes(saved);
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                _createWindow?.ShowProblem($"The theme could not be saved. {e.Message}");
-            }
-        };
-        _createWindow.Show(_themeWindow!);
-    }
-
-    private void DeleteTheme(string id)
-    {
-        try
-        {
-            ThemeCatalog.Delete(id);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            // The file is in use or protected, so the theme stays in the list.
-        }
-
-        UseChangedThemes(ThemeCatalog.Has(_theme) ? _theme : ThemeCatalog.Default);
     }
 
     private void UseChangedThemes(string selected)
