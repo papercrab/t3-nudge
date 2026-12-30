@@ -50,6 +50,7 @@ internal sealed class App : Application
         _popup.DismissRequested += Dismiss;
         _popup.ApproveRequested += Approve;
         _popup.ThemesRequested += OpenThemes;
+        _popup.Moved += () => _themeWindow?.ShowPlace();
 
         _tray = new TrayIcon
         {
@@ -139,6 +140,7 @@ internal sealed class App : Application
         _themeWindow.AppearanceChosen += ChooseAppearance;
         _themeWindow.SizeChosen += ChooseSize;
         _themeWindow.TestRequested += DisplayDemo;
+        _themeWindow.CornerRequested += MoveToCorner;
         _themeWindow.ApproveButtonChosen += ChooseApproveButton;
         _themeWindow.ThemesChanged += UseChangedThemes;
         _themeWindow.FontChanged += () => UseChangedThemes(_theme);
@@ -206,6 +208,16 @@ internal sealed class App : Application
         if (_shown is null)
         {
             DisplayDemo(); // Something to judge the size by.
+        }
+    }
+
+    private void MoveToCorner()
+    {
+        _popup.MoveToCorner();
+        _themeWindow?.ShowPlace();
+        if (_shown is null)
+        {
+            DisplayDemo(); // Shows where it went.
         }
     }
 

@@ -69,6 +69,11 @@ internal static class Settings
 
     public static void SaveFont(string id) => SaveText("font", id);
 
+    /// <summary>Where the user dragged the pop-up, or null for the usual corner.</summary>
+    public static PopupPlace? LoadPlace() => PopupPlace.Parse(LoadText("place"));
+
+    public static void SavePlace(PopupPlace? place) => SaveText("place", place?.ToString() ?? "");
+
     public static void SaveTheme(string id) => File.WriteAllText(ThemePath, id);
 
     /// <summary>Reads a choice, or the first option if none was saved.</summary>

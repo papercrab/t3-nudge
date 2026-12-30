@@ -34,6 +34,7 @@ internal sealed class ThemeWindow : Window
         _home.SizeChosen += value => SizeChosen?.Invoke(value);
         _home.ApproveButtonChosen += value => ApproveButtonChosen?.Invoke(value);
         _home.TestRequested += () => TestRequested?.Invoke();
+        _home.CornerRequested += () => CornerRequested?.Invoke();
         _home.MakeRequested += () => OpenCreate(null, null);
         _home.EditRequested += id => OpenCreate(id, ThemeCatalog.GetCustom(id));
         _home.AddFileRequested += async () => await AddFileAsync();
@@ -63,6 +64,9 @@ internal sealed class ThemeWindow : Window
 
     public event Action? TestRequested;
 
+    /// <summary>Raised to return a dragged pop-up to its usual corner.</summary>
+    public event Action? CornerRequested;
+
     /// <summary>Raised after <see cref="PopupFonts.Current"/> changes.</summary>
     public event Action? FontChanged;
 
@@ -74,6 +78,9 @@ internal sealed class ThemeWindow : Window
     }
 
     /// <summary>Draws the list again after a theme is added, changed or deleted.</summary>
+    /// <summary>Offers the way back to the corner only if the pop-up was moved.</summary>
+    public void ShowPlace() => _home.ShowPlace();
+
     public void ListThemes(string selected)
     {
         _theme = selected;
