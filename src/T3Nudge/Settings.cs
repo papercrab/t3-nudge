@@ -14,7 +14,7 @@ internal enum PopupSize
     Large,
 }
 
-/// <summary>Whether a simple request can be approved from the pop-up.</summary>
+/// <summary>Whether a simple request can be answered, yes or no, from the pop-up.</summary>
 internal enum ApproveButton
 {
     Shown,

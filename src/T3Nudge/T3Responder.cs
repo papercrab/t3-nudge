@@ -7,15 +7,15 @@ using System.Text.Json;
 namespace T3Nudge;
 
 /// <summary>
-/// Answers "Approve" through T3 Code itself. T3's own command-line tool issues a permission
+/// Sends "Approve" or "Decline" through T3 Code itself. T3's own command-line tool issues a permission
 /// that can only operate threads and ends after two minutes. It is never saved.
 /// </summary>
-internal static class T3Approver
+internal static class T3Responder
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(20);
 
-    /// <summary>Returns null when T3 accepted the approval, or a short reason it did not.</summary>
-    public static async Task<string?> ApproveAsync(PendingRequest request)
+    /// <summary>Returns null when T3 accepted the answer, or a short reason it did not.</summary>
+    public static async Task<string?> AnswerAsync(PendingRequest request, bool approve)
     {
         using var timeout = new CancellationTokenSource(Timeout);
         try
@@ -30,7 +30,7 @@ internal static class T3Approver
                 return "T3 Code did not allow it.";
             }
 
-            return await RespondAsync(server, token, request, timeout.Token);
+            return await RespondAsync(server, token, request, approve, timeout.Token);
         }
         catch (OperationCanceledException)
         {
@@ -81,7 +81,7 @@ internal static class T3Approver
         return result.ExitCode == 0 && token.Length > 0 && !token.Any(char.IsWhiteSpace) ? token : null;
     }
 
-    private static async Task<string?> RespondAsync(Uri server, string token, PendingRequest request, CancellationToken cancel)
+    private static async Task<string?> RespondAsync(Uri server, string token, PendingRequest request, bool approve, CancellationToken cancel)
     {
         using var socket = new ClientWebSocket();
         socket.Options.Proxy = null;
@@ -100,7 +100,7 @@ internal static class T3Approver
                 commandId = $"t3-nudge-{Guid.NewGuid()}",
                 threadId = request.ThreadId,
                 requestId = request.Id,
-                decision = "accept",
+                decision = approve ? "accept" : "decline",
             },
             headers = Array.Empty<object>(),
         });

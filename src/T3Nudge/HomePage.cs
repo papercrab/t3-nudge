@@ -230,7 +230,7 @@ internal sealed class HomePage : UserControl
 
     private Border PopupSettings(Appearance appearance, PopupSize size, ApproveButton approve)
     {
-        var approveBox = new CheckBox { Content = "Show the Approve button", FontSize = 15, IsChecked = approve == ApproveButton.Shown };
+        var approveBox = new CheckBox { Content = "Show Approve and Decline", FontSize = 15, IsChecked = approve == ApproveButton.Shown };
         approveBox.IsCheckedChanged += (_, _) =>
             ApproveButtonChosen?.Invoke(approveBox.IsChecked == true ? ApproveButton.Shown : ApproveButton.Hidden);
         var looks = new WrapPanel

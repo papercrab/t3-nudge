@@ -74,11 +74,12 @@ internal sealed record RequestMessage(string Headline, string Body, bool CanAppr
     }
 
     // T3 lists the answers when they differ from the usual ones. Leave it to T3 when a
-    // simple yes is not among them, or comes with a warning.
+    // simple yes and a simple no are not both among them, or the yes comes with a warning.
     private static bool OffersPlainApproval(JsonElement item) =>
         !item.TryGetProperty("options", out var options)
         || (options.ValueKind == JsonValueKind.Array
-            && options.EnumerateArray().Any(option => Text(option, "decision") == "accept" && Text(option, "warning") is null));
+            && options.EnumerateArray().Any(option => Text(option, "decision") == "accept" && Text(option, "warning") is null)
+            && options.EnumerateArray().Any(option => Text(option, "decision") == "decline"));
 
     private static RequestMessage Push(JsonElement item, JsonElement push)
     {

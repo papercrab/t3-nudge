@@ -14,7 +14,7 @@ internal static class FemmeFataleTheme
                 "M74 84 C200 72 440 72 566 84 C584 88 582 130 576 190 C568 290 560 372 520 420 C490 450 420 454 320 454 C220 454 150 450 120 420 C80 372 72 290 64 190 C58 130 56 88 74 84 Z",
                 On("#3a0410", "#fff3e6", "#ffcf9a", "#ffb55a", "#3a0a08", "#d0505c"))
             { Tones = ["#f0a8a0", "#c8182e", "#6a0618"], Frost = 0.6, Lettering = Print, Inside = DrinkInside, Front = DrinkFront },
-            new("Black cat", new(122, 168, 396, 250),
+            new("Black cat", new(122, 176, 396, 242),
                 "M96 452 C30 440 20 340 50 240 C74 160 140 122 230 114 C330 104 440 108 520 150 C590 190 616 290 604 370 C598 430 570 452 520 454 C380 460 220 460 96 452 Z",
                 On("#150a1c", "#fbf0f4", "#f0bfa0", "#d21f42", "#fff4f0", "#8a5a86"))
             { Tones = ["#2c1836", "#170b20"], Frost = 0.65, Back = CatTail, Inside = CatInside, Front = CatHead },

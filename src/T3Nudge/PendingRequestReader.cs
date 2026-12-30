@@ -4,7 +4,7 @@ namespace T3Nudge;
 
 /// <param name="Title">The T3 thread that is waiting.</param>
 /// <param name="Kind">What it wants, such as "Wants to run a command".</param>
-/// <param name="CanApprove">True when the pop-up shows everything needed to say yes from there.</param>
+/// <param name="CanApprove">True when the pop-up shows everything needed to answer yes or no from there.</param>
 internal sealed record PendingRequest(string Id, string ThreadId, string Title, string Kind, string Body, bool CanApprove);
 
 internal static class PendingRequestReader
