@@ -43,7 +43,7 @@ You need T3 Code desktop, opened and signed in at least once. Nothing else.
 4. The T3 Nudge window opens. Click **Show a test pop-up**. A pop-up should appear.
 5. Close the window. T3 Nudge keeps running and starts when you sign in.
 
-To stop it, right-click the blue speech-bubble icon near the clock (it may be
+To stop it, right-click the crab icon near the clock (it may be
 behind the small **^**) and choose **Exit**. To remove it, turn off
 **Start when I sign in**, then delete the file.
 
@@ -59,7 +59,7 @@ behind the small **^**) and choose **Exit**. To remove it, turn off
 3. Open **T3 Nudge** from the app menu.
 4. In its window, click **Show a test pop-up**. A pop-up should appear.
 
-To stop it, click the blue speech-bubble icon in the top bar and choose **Exit**. To remove it, run
+To stop it, click the crab icon in the top bar and choose **Exit**. To remove it, run
 `sudo apt remove t3-nudge`.
 
 ### Ubuntu notes
@@ -108,8 +108,18 @@ To open themes:
 1. Open **T3 Nudge** again, the same way you started it. Its window opens, even if it is already running.
 2. Click a theme. It is saved straight away.
 
-You can also click **Change theme** on any pop-up, or click the blue speech-bubble
+You can also click **Change theme** on any pop-up, or click the crab
 icon near the clock (Windows, sometimes behind the **^**) or in the top bar (Ubuntu).
+
+### Pick a font
+
+Under **Font**, choose one of nine free fonts for your pop-ups: Nunito, Roboto, Open Sans, Montserrat,
+Poppins, Fredoka, Gelasio, Atkinson Hyperlegible or Inter.
+
+To use another, click **Add your own font** and pick a `.ttf` or `.otf` file. If the font comes as several
+files, such as regular and bold, pick them all together. [Google Fonts](https://fonts.google.com) has many
+open source ones. Added fonts stay on your computer and are never shared with your themes. **Remove this font**
+deletes the app's copy.
 
 ### Make your own
 
@@ -230,6 +240,8 @@ src/T3Nudge/
   CreateThemePage.cs        make, name and credit a theme
   CollectionPage.cs         prepare an NFT collection
   Ui.cs                     shared look of the window
+  Brand.cs                  the Paper Crab mark and shapes
+  PopupFonts.cs             fonts that come with the app or are added
   Themes/                   artwork, one file per theme, and themes users make
   T3Theme.cs                T3's light and dark colors
   Settings.cs               saved choices
@@ -259,5 +271,8 @@ issue to take it down. The poster can still edit the issue afterwards, so look a
 
 ## License
 
-MIT. See [LICENSE](LICENSE). The app includes the Nunito font, under the
-[SIL Open Font License](src/T3Nudge/Assets/Fonts/OFL.txt).
+MIT. See [LICENSE](LICENSE). The fonts that come with the app are under the
+SIL Open Font License. Their [licenses](src/T3Nudge/Assets/Fonts/Licenses) are included. The Paper Crab
+name and logo are not covered by the MIT license.
+
+Made by Paper Crab.

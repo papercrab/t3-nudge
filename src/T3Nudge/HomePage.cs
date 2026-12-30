@@ -28,6 +28,9 @@ internal sealed class HomePage : UserControl
     private readonly TextBlock _said = Ui.Text("", 15, FontWeight.Medium);
     private readonly Border _message;
     private readonly Slideshow _slides = new();
+    private readonly ComboBox _font = new() { MinWidth = 230, FontSize = 16 };
+    private readonly Button _removeFont;
+    private bool _isListingFonts;
     private bool _isPicking;
     private bool _askedToDelete;
 
@@ -37,6 +40,7 @@ internal sealed class HomePage : UserControl
         _slides.CommunityThemeChosen += chosen => CommunityThemeChosen?.Invoke(chosen);
         _slides.LinkRequested += link => LinkRequested?.Invoke(link);
 
+        _removeFont = Ui.Button("Remove this font", () => RemoveFontRequested?.Invoke(PopupFonts.Current));
         _message = Ui.Panel(_said, 14);
         _message.Margin = new Thickness(8, 0);
         _message.IsVisible = false;
@@ -68,7 +72,7 @@ internal sealed class HomePage : UserControl
                 Spacing = 16,
                 Children =
                 {
-                    Heading("Make it yours", "Pick how T3 Nudge looks when T3 Code needs you.", 30),
+                    Inset(Masthead()),
                     _message,
                     Inset(_slides),
                     Inset(PopupSettings(appearance, size, approve)),
@@ -79,6 +83,8 @@ internal sealed class HomePage : UserControl
                     _mine,
                     Heading("Ready-made themes", "Click one to use it."),
                     _builtIn,
+                    Inset(new Hatching()),
+                    Inset(Ui.Note("Free and open source. Unofficial: not made or endorsed by T3 Tools, Inc.", 13.5)),
                 },
             },
         };
@@ -116,12 +122,28 @@ internal sealed class HomePage : UserControl
 
     public event Action? TestRequested;
 
+    public event Action<PopupFont>? FontChosen;
+
+    public event Action? AddFontRequested;
+
+    public event Action<PopupFont>? RemoveFontRequested;
+
     /// <summary>Shows a short message at the top.</summary>
     public void Say(string text)
     {
         _said.Text = text;
         _message.IsVisible = true;
         _message.BringIntoView();
+    }
+
+    /// <summary>Lists the fonts again after one is added, removed or chosen.</summary>
+    public void ListFonts()
+    {
+        _isListingFonts = true;
+        _font.ItemsSource = PopupFonts.All;
+        _font.SelectedItem = PopupFonts.All.FirstOrDefault(font => font.Name == PopupFonts.Current.Name && font.IsAdded == PopupFonts.Current.IsAdded);
+        _removeFont.IsVisible = PopupFonts.Current.IsAdded;
+        _isListingFonts = false;
     }
 
     public void Select(string id) => _cards[id].IsChecked = true;
@@ -144,11 +166,28 @@ internal sealed class HomePage : UserControl
         return child;
     }
 
-    private static StackPanel Heading(string title, string about, double size = 22) => new()
+    private static StackPanel Masthead()
     {
-        Margin = new Thickness(8, size > 22 ? 0 : 12, 8, 0),
+        var crab = new CrabMark { Width = 128, Height = 128 };
+        var words = new StackPanel
+        {
+            Spacing = 4,
+            MaxWidth = 620,
+            VerticalAlignment = VerticalAlignment.Center,
+            Children = { Ui.Title("T3 Nudge", 46), Ui.Text("It pops up when T3 Code is waiting on you. Pick how it looks.", 17), Ui.MadeBy() },
+        };
+        return new StackPanel
+        {
+            Spacing = 18,
+            Children = { new WrapPanel { ItemSpacing = 24, LineSpacing = 8, Children = { crab, words } }, new Hatching() },
+        };
+    }
+
+    private static StackPanel Heading(string title, string about) => new()
+    {
+        Margin = new Thickness(8, 16, 8, 0),
         Spacing = 2,
-        Children = { Ui.Text(title, size, FontWeight.Bold), Ui.Note(about, 15) },
+        Children = { Ui.Title(title, 26), Ui.Note(about, 15) },
     };
 
     // Not Click, which screen readers do not raise when they select an option.
@@ -186,7 +225,7 @@ internal sealed class HomePage : UserControl
         var approveBox = new CheckBox { Content = "Show the Approve button", FontSize = 15, IsChecked = approve == ApproveButton.Shown };
         approveBox.IsCheckedChanged += (_, _) =>
             ApproveButtonChosen?.Invoke(approveBox.IsChecked == true ? ApproveButton.Shown : ApproveButton.Hidden);
-        return Ui.Panel(new WrapPanel
+        var looks = new WrapPanel
         {
             ItemSpacing = 28,
             LineSpacing = 14,
@@ -195,9 +234,32 @@ internal sealed class HomePage : UserControl
                 Choices("Size", [PopupSize.Small, PopupSize.Medium, PopupSize.Large], size, value => value.ToString(), value => SizeChosen?.Invoke(value)),
                 Choices("Light or dark", Enum.GetValues<Appearance>(), appearance, value => value == Appearance.System ? "Automatic" : value.ToString(), value => AppearanceChosen?.Invoke(value)),
                 new StackPanel { Spacing = 2, Children = { Ui.Text("Buttons", 14, FontWeight.SemiBold), approveBox } },
-                Ui.Button("Try it out", () => TestRequested?.Invoke()),
             },
-        });
+        };
+
+        _font.ItemTemplate = new FuncDataTemplate<PopupFont>((font, _) => new TextBlock { Text = font?.Name, FontFamily = font?.Family ?? NotificationView.UiFont, FontSize = 16 });
+        AutomationProperties.SetName(_font, "Font");
+        _font.SelectionChanged += (_, _) =>
+        {
+            if (!_isListingFonts && _font.SelectedItem is PopupFont font)
+            {
+                FontChosen?.Invoke(font);
+            }
+        };
+        ListFonts();
+        var fonts = new StackPanel
+        {
+            Spacing = 6,
+            Children =
+            {
+                Ui.Text("Font", 14, FontWeight.SemiBold),
+                Ui.Row(_font, Ui.Button("Add your own font", () => AddFontRequested?.Invoke()), _removeFont),
+                Ui.Note("For your pop-ups. Fonts you add stay on this computer.", 13.5),
+            },
+        };
+        var test = Ui.Button("Try it out", () => TestRequested?.Invoke(), main: true);
+        test.HorizontalAlignment = HorizontalAlignment.Left;
+        return Ui.Panel(new StackPanel { Spacing = 18, Children = { looks, fonts, test } });
     }
 
     private void Fill(WrapPanel panel, IEnumerable<string> ids, string selected)
@@ -213,7 +275,12 @@ internal sealed class HomePage : UserControl
     {
         var theme = ThemeCatalog.Get(id);
         var custom = ThemeCatalog.GetCustom(id);
-        var inUse = Ui.Text("✓ In use", 13, FontWeight.SemiBold);
+        var inUse = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 2,
+            Children = { new Diamonds(), Ui.Text("In use", 13, FontWeight.Bold) },
+        };
         DockPanel.SetDock(inUse, Dock.Right);
         var about = Ui.Note(theme.Description, 13.5);
         about.MaxLines = 2;
@@ -317,7 +384,6 @@ internal sealed class HomePage : UserControl
         foreach (var (button, action) in new[] { (edit, "Edit"), (share, "Share"), (delete, "Delete") })
         {
             button.FontSize = 13.5;
-            button.CornerRadius = new CornerRadius(9);
             AutomationProperties.SetHelpText(button, $"{action} {name}");
         }
 

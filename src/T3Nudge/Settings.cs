@@ -44,8 +44,6 @@ internal static class Settings
                 Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.Create),
                 "T3Nudge")).FullName;
 
-    private static string CreditPath => Path.Combine(Directory, "credit");
-
     // Named for the list of themes it once was, so earlier choices still load.
     private static string ThemePath => Path.Combine(Directory, "themeid");
 
@@ -63,19 +61,13 @@ internal static class Settings
     }
 
     /// <summary>The name the user last put on a theme.</summary>
-    public static string LoadCredit()
-    {
-        try
-        {
-            return File.ReadAllText(CreditPath).Trim();
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            return "";
-        }
-    }
+    public static string LoadCredit() => LoadText("credit");
 
-    public static void SaveCredit(string credit) => File.WriteAllText(CreditPath, credit);
+    public static void SaveCredit(string credit) => SaveText("credit", credit);
+
+    public static string LoadFont() => LoadText("font");
+
+    public static void SaveFont(string id) => SaveText("font", id);
 
     public static void SaveTheme(string id) => File.WriteAllText(ThemePath, id);
 
@@ -97,6 +89,20 @@ internal static class Settings
         where T : struct, Enum => File.WriteAllText(PathOf<T>(), value.ToString());
 
     public static string PathFor<T>() => Path.Combine(Directory, typeof(T).Name.ToLowerInvariant());
+
+    private static string LoadText(string name)
+    {
+        try
+        {
+            return File.ReadAllText(Path.Combine(Directory, name)).Trim();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return "";
+        }
+    }
+
+    private static void SaveText(string name, string text) => File.WriteAllText(Path.Combine(Directory, name), text);
 
     private static string PathOf<T>() => PathFor<T>();
 }

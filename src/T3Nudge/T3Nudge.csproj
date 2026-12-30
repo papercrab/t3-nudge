@@ -19,13 +19,20 @@
     <!-- Keeps the builder's folder and user name out of shared builds. -->
     <PathMap>$(MSBuildProjectDirectory)=/src/T3Nudge</PathMap>
     <EnableSourceLink>false</EnableSourceLink>
+    <!-- For AddedFonts, which loads font files the user picks. Avalonia has no public way to do it,
+         so check that class when changing the Avalonia version. -->
+    <AvaloniaAccessUnstablePrivateApis>true</AvaloniaAccessUnstablePrivateApis>
+    <Avalonia_I_Want_To_Use_Private_Apis_In_Nuget_Package_And_Promise_To_Pin_The_Exact_Avalonia_Version_In_Package_Dependency>true</Avalonia_I_Want_To_Use_Private_Apis_In_Nuget_Package_And_Promise_To_Pin_The_Exact_Avalonia_Version_In_Package_Dependency>
+    <NoWarn>$(NoWarn);AVA3001</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <AvaloniaResource Include="Assets/icon.ico" />
-    <AvaloniaResource Include="Assets/Fonts/*" />
-    <PackageReference Include="Avalonia.Desktop" Version="11.3.24" />
-    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.24" />
-    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.24" />
+    <AvaloniaResource Include="Assets/crab.svg" />
+    <AvaloniaResource Include="Assets/Fonts/*.ttf" />
+    <AvaloniaResource Include="Assets/Fonts/Licenses/*.txt" />
+    <PackageReference Include="Avalonia.Desktop" Version="[11.3.24]" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="[11.3.24]" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="[11.3.24]" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
     <PackageReference Include="Microsoft.Win32.Registry" Version="5.0.0" />
   </ItemGroup>

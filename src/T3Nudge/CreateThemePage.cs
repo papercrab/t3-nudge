@@ -24,7 +24,7 @@ internal sealed class CreateThemePage : UserControl
     };
 
     private readonly TextBlock _hint = Ui.Text("", 16);
-    private readonly ComboBox _maker = new() { FontSize = 15, CornerRadius = new CornerRadius(10) };
+    private readonly ComboBox _maker = new() { FontSize = 15 };
     private readonly Button _make;
     private readonly Button _cancel;
     private readonly ProgressBar _progress = new() { IsIndeterminate = true, IsVisible = false };
@@ -60,7 +60,6 @@ internal sealed class CreateThemePage : UserControl
         AutomationProperties.SetName(_wish, "Describe your theme");
         AutomationProperties.SetName(_maker, "Who draws it");
         AutomationProperties.SetName(_paste, "Theme to show");
-        _wish.CornerRadius = _paste.CornerRadius = new CornerRadius(8);
 
         var privacy = _makers.Count == 0
             ? "To draw it here you need Claude Code or Codex. You can also use any AI chat, with the steps below."
@@ -70,7 +69,6 @@ internal sealed class CreateThemePage : UserControl
             Header = "Use a different AI chat, or paste a theme from a friend",
             IsExpanded = _makers.Count == 0,
             HorizontalAlignment = HorizontalAlignment.Stretch,
-            CornerRadius = new CornerRadius(12),
             Content = new StackPanel
             {
                 Spacing = 10,
