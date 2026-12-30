@@ -23,7 +23,7 @@ internal abstract record Scene
 
     public virtual int BodyMaxLines => 4;
 
-    public virtual FontFamily TitleFont => NotificationView.UiFont;
+    public virtual FontFamily TitleFont => PopupFonts.Current.Family;
 
     public virtual ThemePalette Palette(bool dark) => T3Theme.For(dark);
 

@@ -42,6 +42,7 @@ internal sealed class App : Application
     public override void OnFrameworkInitializationCompleted()
     {
         Autostart.ApplySaved();
+        PopupFonts.Load();
 
         _popup = new PopupWindow(_desktop);
         _popup.Resize(Settings.Load<PopupSize>());
@@ -140,6 +141,7 @@ internal sealed class App : Application
         _themeWindow.TestRequested += DisplayDemo;
         _themeWindow.ApproveButtonChosen += ChooseApproveButton;
         _themeWindow.ThemesChanged += UseChangedThemes;
+        _themeWindow.FontChanged += () => UseChangedThemes(_theme);
         _themeWindow.Closed += (_, _) => _themeWindow = null;
         _themeWindow.Show();
     }

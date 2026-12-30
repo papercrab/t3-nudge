@@ -11,7 +11,7 @@ internal sealed class ThemeWindow : Window
 
     /// <summary>What previews show: plain words, so the drawing is what stands out.</summary>
     public static readonly PendingRequest Sample = new(
-        "sample", "", "Your project", "Needs your OK", "The new sign-in page is ready to test. Start now?", true);
+        "sample", "", "Your project", "Needs your OK", "Can I test the new sign-in page?", true);
 
     private readonly HomePage _home;
     private string _theme;
@@ -44,6 +44,9 @@ internal sealed class ThemeWindow : Window
         _home.CollectionRequested += OpenCollection;
         _home.CommunityThemeChosen += UseCommunityTheme;
         _home.LinkRequested += async link => await Launcher.LaunchUriAsync(link);
+        _home.FontChosen += UseFont;
+        _home.AddFontRequested += async () => await AddFontAsync();
+        _home.RemoveFontRequested += RemoveFont;
         Content = _home;
     }
 
@@ -59,6 +62,9 @@ internal sealed class ThemeWindow : Window
     public event Action<PopupSize>? SizeChosen;
 
     public event Action? TestRequested;
+
+    /// <summary>Raised after <see cref="PopupFonts.Current"/> changes.</summary>
+    public event Action? FontChanged;
 
     /// <summary>Shows a choice made elsewhere, such as the tray menu.</summary>
     public void Select(string id)
@@ -160,6 +166,76 @@ internal sealed class ThemeWindow : Window
         catch (Exception e) when (e is ThemeFormatException or IOException or UnauthorizedAccessException or NotSupportedException)
         {
             _home.Say(e.Message);
+        }
+    }
+
+    private void UseFont(PopupFont font)
+    {
+        try
+        {
+            PopupFonts.Use(font);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            _home.Say($"The font is in use, but the choice could not be saved. {e.Message}");
+        }
+
+        _home.ListFonts();
+        FontChanged?.Invoke();
+    }
+
+    private void RemoveFont(PopupFont font)
+    {
+        try
+        {
+            PopupFonts.Remove(font);
+            _home.Say($"{font.Name} is removed.");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            _home.Say($"{font.Name} could not be removed. {e.Message}");
+        }
+
+        _home.ListFonts();
+        FontChanged?.Invoke();
+    }
+
+    private async Task AddFontAsync()
+    {
+        var picked = await StorageProvider.OpenFilePickerAsync(new()
+        {
+            Title = "Choose a font you are allowed to use",
+            AllowMultiple = true,
+            FileTypeFilter = [new("Fonts") { Patterns = ["*.ttf", "*.otf"], MimeTypes = ["font/ttf", "font/otf"] }],
+        });
+        if (picked.Count == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            var files = new List<byte[]>();
+            foreach (var file in picked)
+            {
+                await using var stream = await file.OpenReadAsync();
+                if (stream.Length > PopupFonts.MaxFileSize)
+                {
+                    throw new FontFormatException($"{file.Name} is too large.");
+                }
+
+                using var copy = new MemoryStream();
+                await stream.CopyToAsync(copy);
+                files.Add(copy.ToArray());
+            }
+
+            var font = PopupFonts.Add(files);
+            UseFont(font);
+            _home.Say($"{font.Name} is added and in use.");
+        }
+        catch (Exception e) when (e is FontFormatException or IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            _home.Say(e is FontFormatException ? e.Message : $"The font could not be added. {e.Message}");
         }
     }
 

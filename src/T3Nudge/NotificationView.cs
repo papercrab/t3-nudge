@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
@@ -13,7 +14,7 @@ namespace T3Nudge;
 /// <summary>The themed box with its text and buttons. Used by the pop-up and the theme previews.</summary>
 internal sealed class NotificationView : Panel
 {
-    /// <summary>Nunito, then Inter for the few signs it lacks.</summary>
+    /// <summary>The app's own font: Nunito, then Inter for the few signs it lacks.</summary>
     public static readonly FontFamily UiFont = new("avares://T3Nudge/Assets/Fonts#Nunito, fonts:Inter#Inter");
 
     private readonly SceneView _artwork = new();
@@ -23,6 +24,7 @@ internal sealed class NotificationView : Panel
     private readonly TextBlock _kind = Line(17);
     private readonly TextBlock _body = new()
     {
+        Margin = new Thickness(0, 0, 8, 0), // Clear of the scroll bar.
         FontSize = 19,
         FontWeight = FontWeight.Medium,
         LineHeight = 26,
@@ -224,6 +226,7 @@ internal sealed class NotificationView : Panel
         var palette = _scene.Palette(ActualThemeVariant != ThemeVariant.Light);
         _artwork.Show(_scene, palette);
         _glass.Show(_scene, palette);
+        TextElement.SetFontFamily(this, PopupFonts.Current.Family);
         _title.FontFamily = _scene.TitleFont;
         _kicker.Text = _scene.Kicker;
         _kicker.Foreground = _kind.Foreground = new SolidColorBrush(palette.Muted);

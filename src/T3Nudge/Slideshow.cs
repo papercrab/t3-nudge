@@ -20,7 +20,7 @@ internal sealed class Slideshow : UserControl
 
     private readonly TransitioningContentControl _stage = new() { PageTransition = new CrossFade(TimeSpan.FromMilliseconds(250)) };
     private readonly TextBlock _label = Ui.Note("", 14);
-    private readonly TextBlock _place = Ui.Note("", 14);
+    private readonly Diamonds _place = new() { VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock _status = Ui.Note("", 13.5);
     private readonly Button _community;
     private readonly Button _pause;
@@ -39,8 +39,7 @@ internal sealed class Slideshow : UserControl
         AutomationProperties.SetName(next, "Next theme");
         _pause = Ui.Button("Pause", () => Pause(!_isPaused));
         _community = Ui.Button("", ToggleCommunity);
-        _place.VerticalAlignment = _status.VerticalAlignment = VerticalAlignment.Center;
-        _label.FontWeight = FontWeight.SemiBold;
+        _status.VerticalAlignment = VerticalAlignment.Center;
 
         Content = Ui.Panel(new StackPanel
         {
@@ -134,7 +133,8 @@ internal sealed class Slideshow : UserControl
     {
         _current = (_current + by + _slides.Count) % _slides.Count;
         var slide = _slides[_current];
-        _place.Text = $"{_current + 1} of {_slides.Count}";
+        _place.Show(_slides.Count, _current);
+        AutomationProperties.SetName(_place, $"Theme {_current + 1} of {_slides.Count}");
         var use = Ui.Button("Use this theme", slide.Use, main: true);
         var actions = Ui.Row(use);
         if (slide.Page is { } page)
@@ -154,7 +154,7 @@ internal sealed class Slideshow : UserControl
                     Width = 340,
                     Spacing = 10,
                     VerticalAlignment = VerticalAlignment.Center,
-                    Children = { Ui.Text(slide.Name, 30, FontWeight.Bold), Ui.Text(slide.Description, 16), Ui.Note(slide.Byline), actions },
+                    Children = { Ui.Title(slide.Name, 34), Ui.Text(slide.Description, 16), Ui.Note(slide.Byline), actions },
                 },
             },
         };
