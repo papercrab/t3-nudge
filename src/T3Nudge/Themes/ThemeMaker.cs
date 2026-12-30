@@ -7,7 +7,8 @@ namespace T3Nudge.Themes;
 /// <param name="Path">The program to run.</param>
 internal sealed record ThemeMaker(string Name, string Path, bool IsClaude)
 {
-    private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan FirstPicture = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan EachExtraPicture = TimeSpan.FromMinutes(2.5);
 
     /// <summary>The assistants found on this computer.</summary>
     public static IReadOnlyList<ThemeMaker> FindAll()
@@ -25,30 +26,50 @@ internal sealed record ThemeMaker(string Name, string Path, bool IsClaude)
 
     /// <summary>The full request. Also works pasted into any other assistant.</summary>
     /// <param name="current">The theme to change, or null for a new one.</param>
-    public static string Instructions(string wish, CustomTheme? current)
+    /// <param name="pictures">How many should take turns.</param>
+    public static string Instructions(string wish, CustomTheme? current, int pictures)
     {
+        var count = pictures == 1
+            ? "Draw one picture, and leave out \"more\"."
+            : $"Draw {pictures} pictures that take turns, one for each notification. The first is the theme itself. Put the other {pictures - 1} in \"more\". "
+                + "All belong to the same theme, but each must be clearly different at a glance: another character, object, pose or place, not the same drawing in new colors. "
+                + "Draw every one with the same care.";
+        if (current is not null && current.Pictures.Count != pictures)
+        {
+            count += $" The theme has {current.Pictures.Count} now, so {(current.Pictures.Count < pictures ? "keep those and add new ones" : "keep the best")}.";
+        }
+
         var task = current is null
             ? $"Draw a new theme from this description:\n<description>\n{wish}\n</description>"
             : $"Here is a theme:\n<theme>\n{current.Json}\n</theme>\nChange it as described, and keep the rest:\n<change>\n{wish}\n</change>";
-        return $"{Format}\n\n{task}\n\nAnswer with the JSON object only.";
+        return $"{Format}\n\n{task}\n\n{count}\n\nAnswer with the JSON object only.";
     }
 
     /// <exception cref="ThemeFormatException"/>
     /// <exception cref="OperationCanceledException"/>
-    public async Task<CustomTheme> MakeAsync(string wish, CustomTheme? current, CancellationToken cancel)
+    public async Task<CustomTheme> MakeAsync(string wish, CustomTheme? current, int pictures, CancellationToken cancel)
     {
         // An empty folder, so the assistant has no project to read.
         var folder = System.IO.Directory.CreateTempSubdirectory("t3-nudge-").FullName;
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
-        limit.CancelAfter(Timeout);
+        limit.CancelAfter(FirstPicture + ((pictures - 1) * EachExtraPicture));
         try
         {
-            var answer = await AskAsync(Instructions(wish, current), folder, limit.Token);
-            return CustomTheme.Parse(answer);
+            var request = Instructions(wish, current, pictures);
+            var answer = await AskAsync(request, folder, limit.Token);
+            try
+            {
+                return CustomTheme.Parse(answer);
+            }
+            catch (ThemeFormatException)
+            {
+                // One slip in a long answer spoils all of it. It seldom happens twice.
+                return CustomTheme.Parse(await AskAsync(request, folder, limit.Token));
+            }
         }
         catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
         {
-            throw new ThemeFormatException($"{Name} took too long. Try again, or describe something simpler.");
+            throw new ThemeFormatException($"{Name} took too long. Try again, or ask for something simpler or fewer pictures.");
         }
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException or IOException or JsonException)
         {
@@ -119,8 +140,10 @@ internal sealed record ThemeMaker(string Name, string Path, bool IsClaude)
           "light": {"box": "#fff4e6", "outline": "#c2571a", "text": "#2b1a10", "muted": "#6e4a35", "button": "#c2571a", "buttonText": "#ffffff"},
           "dark": {"box": "#2b1a10", "outline": "#f08a4b", "text": "#fff4e6", "muted": "#d9b8a0", "button": "#f08a4b", "buttonText": "#2b1a10"},
           "behind": [{"path": "M110 120 L130 20 L210 110 Z", "fill": "#f08a4b", "stroke": "#5a2a10", "strokeWidth": 3}],
-          "front": [{"ellipse": [320, 88, 14, 10], "fill": "#2b1a10"}]
+          "front": [{"ellipse": [320, 88, 14, 10], "fill": "#2b1a10"}],
+          "more": [{"corner": 40, "behind": [], "front": []}]
         }
         A shape has either "path", which is SVG path data, or "ellipse", which is [center x, center y, radius x, radius y]. "fill", "stroke" and "strokeWidth" are optional, but a shape needs a fill or a stroke. "corner" is 0 to 64. "text" and "muted" must be easy to read on "box".
+        "more" holds any further pictures. Each has its own "behind", "front" and "corner", and may have its own "light" and "dark" with all six colors. Without them it uses the first picture's colors. All the drawing rules apply to every picture.
         """;
 }

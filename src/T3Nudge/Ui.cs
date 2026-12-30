@@ -153,8 +153,8 @@ internal static class Ui
         return preview;
     }
 
-    public static string Byline(string? credit, string? collection) =>
-        string.Join("  ·  ", new[] { credit is null ? null : $"By {credit}", collection }.Where(part => part is not null));
+    public static string Byline(string? credit, string? collection, int pictures = 1) =>
+        string.Join("  ·  ", new[] { credit is null ? null : $"By {credit}", collection, pictures > 1 ? $"{pictures} pictures" : null }.Where(part => part is not null));
 
     public static FilePickerFileType ThemeFiles { get; } = new("T3 Nudge theme") { Patterns = ["*.json"], MimeTypes = ["application/json"] };
 

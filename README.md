@@ -131,9 +131,12 @@ deletes the app's copy.
 ### Make your own
 
 1. Open T3 Nudge and click **Make your own theme**.
-2. Describe it, such as "a sleepy orange cat with a ball of yarn", and click **Draw my theme**.
-3. Ask for changes until you like it. Give it a name and put your own name in **Made by**.
-4. Click **Save and use**, or **Save for later**. **Back to themes** returns to the main page.
+2. Describe it, such as "a sleepy orange cat with a ball of yarn".
+3. Choose how many pictures take turns, from 1 to 5. Each new pop-up shows a different one. Click **Draw my theme**.
+4. Ask for changes until you like it. Give it a name and put your own name in **Made by**.
+5. Click **Save and use**, or **Save for later**. **Back to themes** returns to the main page.
+
+To add pictures to a theme you already have, click **Edit**, choose a higher number and click **Redraw it**.
 
 This uses Claude Code or Codex if you have one, with your own account and its usage limits.
 With any other AI chat, open **Use a different AI chat, or paste a theme from a friend** and follow the steps.
@@ -159,7 +162,7 @@ votes come first. To vote, click **Vote on GitHub** and give the theme a thumbs 
 ### Make an NFT collection
 
 Under **Your themes**, click **Select several**, tick some themes and click **Make a collection**. T3 Nudge saves
-a folder with a picture of each theme and its details in the ERC-721 metadata format that NFT marketplaces use.
+a folder with a picture of each theme (the first, if it has several) and its details in the ERC-721 metadata format that NFT marketplaces use.
 
 T3 Nudge does not mint anything, sell anything or connect to a wallet. You do that with a marketplace
 or minting tool you choose. Minting is public, can cost money and usually cannot be undone. Only mint
