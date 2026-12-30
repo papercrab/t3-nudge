@@ -30,6 +30,7 @@ internal sealed class HomePage : UserControl
     private readonly Slideshow _slides = new();
     private readonly ComboBox _font = new() { MinWidth = 230, FontSize = 16 };
     private readonly Button _removeFont;
+    private readonly Button _corner;
     private bool _isListingFonts;
     private bool _isPicking;
     private bool _askedToDelete;
@@ -41,6 +42,8 @@ internal sealed class HomePage : UserControl
         _slides.LinkRequested += link => LinkRequested?.Invoke(link);
 
         _removeFont = Ui.Button("Remove this font", () => RemoveFontRequested?.Invoke(PopupFonts.Current));
+        _corner = Ui.Button("Move it back to the corner", () => CornerRequested?.Invoke());
+        ShowPlace();
         _message = Ui.Panel(_said, 14);
         _message.Margin = new Thickness(8, 0);
         _message.IsVisible = false;
@@ -122,6 +125,8 @@ internal sealed class HomePage : UserControl
 
     public event Action? TestRequested;
 
+    public event Action? CornerRequested;
+
     public event Action<PopupFont>? FontChosen;
 
     public event Action? AddFontRequested;
@@ -145,6 +150,9 @@ internal sealed class HomePage : UserControl
         _removeFont.IsVisible = PopupFonts.Current.IsAdded;
         _isListingFonts = false;
     }
+
+    /// <summary>Offers the way back to the corner only if the pop-up was moved.</summary>
+    public void ShowPlace() => _corner.IsVisible = Settings.LoadPlace() is not null;
 
     public void Select(string id) => _cards[id].IsChecked = true;
 
@@ -258,8 +266,16 @@ internal sealed class HomePage : UserControl
             },
         };
         var test = Ui.Button("Try it out", () => TestRequested?.Invoke(), main: true);
-        test.HorizontalAlignment = HorizontalAlignment.Left;
-        return Ui.Panel(new StackPanel { Spacing = 18, Children = { looks, fonts, test } });
+        var place = new StackPanel
+        {
+            Spacing = 6,
+            Children =
+            {
+                Ui.Row(test, _corner),
+                Ui.Note("Drag the pop-up to move it. It comes back to the same spot next time.", 13.5),
+            },
+        };
+        return Ui.Panel(new StackPanel { Spacing = 18, Children = { looks, fonts, place } });
     }
 
     private void Fill(WrapPanel panel, IEnumerable<string> ids, string selected)

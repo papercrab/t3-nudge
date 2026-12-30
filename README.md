@@ -111,6 +111,11 @@ To open themes:
 You can also click **Change theme** on any pop-up, or click the crab
 icon near the clock (Windows, sometimes behind the **^**) or in the top bar (Ubuntu).
 
+### Move the pop-up
+
+Drag the pop-up by any part except its buttons. The next one appears in the same spot. To undo it, open
+T3 Nudge and click **Move it back to the corner**.
+
 ### Pick a font
 
 Under **Font**, choose one of nine free fonts for your pop-ups: Nunito, Roboto, Open Sans, Montserrat,
@@ -163,7 +168,8 @@ work you made.
 | Behavior | Detail |
 | --- | --- |
 | Detect waiting work | Reads T3's local database every 2.5 seconds, read-only |
-| Pop-up | Lower-right of the screen under the pointer. Does not take keyboard focus |
+| Pop-up | Lower-right of the screen under the pointer, until you drag it somewhere else. Does not take keyboard focus |
+| Move it | Drag any part except the buttons. It stays on that screen, in that spot. **Move it back to the corner** in the T3 Nudge window undoes it |
 | Hide while T3 is focused | See [Ubuntu notes](#ubuntu-notes) for the Wayland exception |
 | Show T3 | Brings T3 Code forward |
 | Approve | Says yes once, through T3 Code on this computer |
@@ -242,6 +248,7 @@ src/T3Nudge/
   Ui.cs                     shared look of the window
   Brand.cs                  the Paper Crab mark and shapes
   PopupFonts.cs             fonts that come with the app or are added
+  PopupPlace.cs             where the user dragged the pop-up
   Themes/                   artwork, one file per theme, and themes users make
   T3Theme.cs                T3's light and dark colors
   Settings.cs               saved choices

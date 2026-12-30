@@ -300,6 +300,7 @@ internal sealed class NotificationView : Panel
         Padding = new Thickness(4, 0),
         FontWeight = FontWeight.SemiBold,
         BorderThickness = new Thickness(1),
+        Cursor = new Cursor(StandardCursorType.Hand),
         CornerRadius = new CornerRadius(22),
         HorizontalAlignment = HorizontalAlignment.Stretch,
         HorizontalContentAlignment = HorizontalAlignment.Center,
