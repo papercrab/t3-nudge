@@ -77,14 +77,24 @@ internal sealed class ThemeWindow : Window
         _home.Select(id);
     }
 
-    /// <summary>Draws the list again after a theme is added, changed or deleted.</summary>
     /// <summary>Offers the way back to the corner only if the pop-up was moved.</summary>
     public void ShowPlace() => _home.ShowPlace();
 
+    /// <summary>Draws the list again after a theme is added, changed or deleted.</summary>
     public void ListThemes(string selected)
     {
         _theme = selected;
         _home.ListThemes(selected);
+    }
+
+    // Closing the window would lose a drawing that is not saved. Quitting the app or the computer still works.
+    protected override void OnClosing(WindowClosingEventArgs e)
+    {
+        base.OnClosing(e);
+        if (e.CloseReason == WindowCloseReason.WindowClosing && Content is CreateThemePage page && page.AsksBeforeClosing())
+        {
+            e.Cancel = true;
+        }
     }
 
     private void OpenHome() => Content = _home;

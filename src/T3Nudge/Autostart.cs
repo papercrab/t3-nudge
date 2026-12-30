@@ -34,13 +34,21 @@ internal static class Autostart
             return;
         }
 
-        if (OperatingSystem.IsWindows())
+        try
         {
-            SetWindows(enabled);
+            if (OperatingSystem.IsWindows())
+            {
+                SetWindows(enabled);
+            }
+            else if (OperatingSystem.IsLinux())
+            {
+                SetLinux(enabled);
+            }
         }
-        else if (OperatingSystem.IsLinux())
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {
-            SetLinux(enabled);
+            // Some workplaces lock this. The app itself still works.
+            Console.Error.WriteLine($"Start at sign-in could not be changed: {e.Message}");
         }
     }
 

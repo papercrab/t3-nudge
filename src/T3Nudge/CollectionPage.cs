@@ -36,7 +36,7 @@ internal sealed class CollectionPage : UserControl
         Content = Ui.Page(
             "Make an NFT collection",
             () => BackRequested?.Invoke(),
-            Ui.Text("This saves a picture of each theme and its details in the format NFT marketplaces use. You choose where to mint them, with your own wallet. T3 Nudge never asks for a wallet, and nothing is minted or posted here."),
+            Ui.Text("This saves a picture of each theme and its details in the format NFT marketplaces use. You choose where to mint them, with your own wallet. T3 Nudge never asks for a wallet, and nothing is minted or posted here. A theme with several pictures uses its first."),
             pictures,
             Ui.Panel(new StackPanel
             {

@@ -40,7 +40,7 @@ You need T3 Code desktop, opened and signed in at least once. Nothing else.
 2. Double-click it.
 3. If Windows says **Windows protected your PC**, click **More info**, then
    **Run anyway**. The file is unsigned, so only do this if you got it from the release page above.
-4. The T3 Nudge window opens. Click **Show a test pop-up**. A pop-up should appear.
+4. The T3 Nudge window opens. Click **Try it out**. A pop-up should appear.
 5. Close the window. T3 Nudge keeps running and starts when you sign in.
 
 To stop it, right-click the crab icon near the clock (it may be
@@ -57,7 +57,7 @@ behind the small **^**) and choose **Exit**. To remove it, turn off
    ```
 
 3. Open **T3 Nudge** from the app menu.
-4. In its window, click **Show a test pop-up**. A pop-up should appear.
+4. In its window, click **Try it out**. A pop-up should appear.
 
 To stop it, click the crab icon in the top bar and choose **Exit**. To remove it, run
 `sudo apt remove t3-nudge`.
@@ -220,7 +220,7 @@ Each click on **Try it out** shows a different example, labeled as a test.
 
 - The tray tooltip shows `T3 Nudge | N pending`.
 - `T3Nudge.exe check` on Windows, or `t3-nudge check` on Ubuntu, prints the pending count.
-- GitHub Actions builds Windows and Ubuntu on each push and pull request, then keeps those files as run artifacts.
+- GitHub Actions builds Windows and Ubuntu on each pull request and each change to `main`, then keeps those files as run artifacts.
 - The version is in `src/T3Nudge/T3Nudge.csproj`.
 
 ## Build from source
@@ -233,6 +233,7 @@ Needs the .NET 8 SDK.
 | `artifacts/t3-nudge_<version>_amd64.deb` | `scripts/package-deb.sh` | Linux |
 | `artifacts/t3-nudge_<version>_amd64.deb` | `python scripts/package-deb.py` after a linux-x64 publish | Windows or Linux |
 
+`scripts/check-brand.py` stops a build that has lost or changed the Paper Crab logo or credit.
 `scripts/smoke-test.ps1` and `scripts/smoke-test.sh` check a build against a
 sample database shaped like live T3. CI builds both and attaches them to each run.
 
@@ -285,7 +286,9 @@ issue to take it down. The poster can still edit the issue afterwards, so look a
 ## License
 
 MIT. See [LICENSE](LICENSE). The fonts that come with the app are under the
-SIL Open Font License. Their [licenses](src/T3Nudge/Assets/Fonts/Licenses) are included. The Paper Crab
-name and logo are not covered by the MIT license.
+SIL Open Font License. Their [licenses](src/T3Nudge/Assets/Fonts/Licenses) are included.
+
+The Paper Crab name and crab logo are not covered by the MIT license. See [BRAND.md](BRAND.md) before you
+share a changed copy.
 
 Made by Paper Crab.

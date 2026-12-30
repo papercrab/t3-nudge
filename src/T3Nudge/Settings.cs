@@ -54,7 +54,7 @@ internal static class Settings
             var id = File.ReadAllText(ThemePath).Trim();
             return Themes.ThemeCatalog.Has(id) ? id : Themes.ThemeCatalog.Default;
         }
-        catch (IOException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             return Themes.ThemeCatalog.Default;
         }
@@ -72,9 +72,9 @@ internal static class Settings
     /// <summary>Where the user dragged the pop-up, or null for the usual corner.</summary>
     public static PopupPlace? LoadPlace() => PopupPlace.Parse(LoadText("place"));
 
-    public static void SavePlace(PopupPlace? place) => SaveText("place", place?.ToString() ?? "");
+    public static void SavePlace(PopupPlace? place) => Try(() => SaveText("place", place?.ToString() ?? ""));
 
-    public static void SaveTheme(string id) => File.WriteAllText(ThemePath, id);
+    public static void SaveTheme(string id) => Try(() => File.WriteAllText(ThemePath, id));
 
     /// <summary>Reads a choice, or the first option if none was saved.</summary>
     public static T Load<T>()
@@ -84,16 +84,29 @@ internal static class Settings
         {
             return Enum.TryParse<T>(File.ReadAllText(PathOf<T>()), out var value) && Enum.IsDefined(value) ? value : default;
         }
-        catch (IOException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             return default;
         }
     }
 
     public static void Save<T>(T value)
-        where T : struct, Enum => File.WriteAllText(PathOf<T>(), value.ToString());
+        where T : struct, Enum => Try(() => File.WriteAllText(PathOf<T>(), value.ToString()));
 
     public static string PathFor<T>() => Path.Combine(Directory, typeof(T).Name.ToLowerInvariant());
+
+    // A choice that cannot be saved still works until the app closes, which beats closing it now.
+    private static void Try(Action save)
+    {
+        try
+        {
+            save();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Console.Error.WriteLine($"A setting could not be saved: {e.Message}");
+        }
+    }
 
     private static string LoadText(string name)
     {
