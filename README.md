@@ -139,7 +139,7 @@ This uses Claude Code or Codex if you have one, with your own account and its us
 With any other AI chat, open **Use a different AI chat, or paste a theme from a friend** and follow the steps.
 
 Your themes are listed under **Your themes**, where you can edit, share or delete each one. Click
-**Select** to delete several at once. They are saved as small files in `%APPDATA%\T3Nudge\themes`
+**Select several** to delete several at once. They are saved as small files in `%APPDATA%\T3Nudge\themes`
 on Windows or `~/.config/T3Nudge/themes` on Ubuntu.
 
 ### Share themes
@@ -158,7 +158,7 @@ votes come first. To vote, click **Vote on GitHub** and give the theme a thumbs 
 
 ### Make an NFT collection
 
-Under **Your themes**, click **Select**, tick some themes and click **Make a collection**. T3 Nudge saves
+Under **Your themes**, click **Select several**, tick some themes and click **Make a collection**. T3 Nudge saves
 a folder with a picture of each theme and its details in the ERC-721 metadata format that NFT marketplaces use.
 
 T3 Nudge does not mint anything, sell anything or connect to a wallet. You do that with a marketplace

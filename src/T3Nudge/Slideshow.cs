@@ -16,7 +16,7 @@ namespace T3Nudge;
 /// </summary>
 internal sealed class Slideshow : UserControl
 {
-    private sealed record Slide(string Name, string Description, string Byline, Func<Scene> Scene, Action Use, Uri? Page);
+    private sealed record Slide(string Name, string Description, string Byline, Func<Scene> Scene, Action Use, Func<string, bool> Is, Uri? Page);
 
     private readonly TransitioningContentControl _stage = new() { PageTransition = new CrossFade(TimeSpan.FromMilliseconds(250)) };
     private readonly TextBlock _label = Ui.Note("", 14);
@@ -30,9 +30,13 @@ internal sealed class Slideshow : UserControl
     private bool _hasCommunity;
     private bool _isPaused;
     private int _current;
+    private string _theme;
+    private Button _use = new();
+    private Border _inUse = Ui.InUse();
 
-    public Slideshow()
+    public Slideshow(string theme)
     {
+        _theme = theme;
         var back = Ui.Button("‹", () => Turn(-1));
         var next = Ui.Button("›", () => Turn(1));
         AutomationProperties.SetName(back, "Previous theme");
@@ -65,6 +69,13 @@ internal sealed class Slideshow : UserControl
 
     public event Action<Uri>? LinkRequested;
 
+    /// <summary>Marks the slide of the theme the pop-ups use, in place of its button.</summary>
+    public void ShowCurrent(string theme)
+    {
+        _theme = theme;
+        MarkSlide();
+    }
+
     /// <summary>Lists this computer's themes, unless other people's are showing.</summary>
     public void ShowFeatured()
     {
@@ -80,7 +91,7 @@ internal sealed class Slideshow : UserControl
             var custom = ThemeCatalog.GetCustom(id);
             return new Slide(
                 theme.Name, theme.Description, custom is null ? "By T3 Nudge" : Ui.Byline(custom.Credit, custom.Collection),
-                theme.Next, () => BuiltInChosen?.Invoke(id), null);
+                theme.Next, () => BuiltInChosen?.Invoke(id), current => current == id, null);
         }).ToList());
     }
 
@@ -101,6 +112,7 @@ internal sealed class Slideshow : UserControl
             $"{Ui.Byline(top.Theme.Credit, top.Theme.Collection)}  ·  {(top.Votes == 1 ? "1 vote" : $"{top.Votes} votes")}",
             () => top.Theme.Scene,
             () => CommunityThemeChosen?.Invoke(top.Theme),
+            current => ThemeCatalog.GetCustom(current)?.Json == top.Theme.Json,
             top.Page)).ToList());
     }
 
@@ -135,8 +147,10 @@ internal sealed class Slideshow : UserControl
         var slide = _slides[_current];
         _place.Show(_slides.Count, _current);
         AutomationProperties.SetName(_place, $"Theme {_current + 1} of {_slides.Count}");
-        var use = Ui.Button("Use this theme", slide.Use, main: true);
-        var actions = Ui.Row(use);
+        _use = Ui.Button("Use this theme", slide.Use, main: true);
+        _inUse = Ui.InUse();
+        MarkSlide();
+        var actions = Ui.Row(_use, _inUse);
         if (slide.Page is { } page)
         {
             actions.Children.Add(Ui.Button("Vote on GitHub", () => LinkRequested?.Invoke(page)));
@@ -163,6 +177,12 @@ internal sealed class Slideshow : UserControl
             _timer.Stop(); // Gives the new slide its full time.
             _timer.Start();
         }
+    }
+
+    private void MarkSlide()
+    {
+        _inUse.IsVisible = _slides[_current].Is(_theme);
+        _use.IsVisible = !_inUse.IsVisible;
     }
 
     private void Pause(bool pause)
