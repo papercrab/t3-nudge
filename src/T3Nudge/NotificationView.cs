@@ -13,16 +13,18 @@ namespace T3Nudge;
 /// <summary>The themed box with its text and buttons. Used by the pop-up and the theme previews.</summary>
 internal sealed class NotificationView : Panel
 {
-    public static readonly FontFamily UiFont = new("fonts:Inter#Inter");
+    /// <summary>Nunito, then Inter for the few signs it lacks.</summary>
+    public static readonly FontFamily UiFont = new("avares://T3Nudge/Assets/Fonts#Nunito, fonts:Inter#Inter");
 
     private readonly SceneView _artwork = new();
     private readonly GlassPane _glass = new();
     private readonly TextBlock _kicker = Line(15);
-    private readonly TextBlock _title = Line(24, FontWeight.SemiBold);
+    private readonly TextBlock _title = Line(24, FontWeight.Bold);
     private readonly TextBlock _kind = Line(17);
     private readonly TextBlock _body = new()
     {
         FontSize = 19,
+        FontWeight = FontWeight.Medium,
         LineHeight = 26,
         MaxLines = 4,
         TextWrapping = TextWrapping.Wrap,
@@ -280,9 +282,10 @@ internal sealed class NotificationView : Panel
         }
     }
 
-    private static TextBlock Line(double size, FontWeight weight = FontWeight.Normal) => new()
+    private static TextBlock Line(double size, FontWeight weight = FontWeight.Medium) => new()
     {
         FontSize = size,
+        LineHeight = Math.Round(size * 1.2), // The font's own is too tall for four lines of message.
         FontWeight = weight,
         TextTrimming = TextTrimming.CharacterEllipsis,
     };
@@ -292,7 +295,7 @@ internal sealed class NotificationView : Panel
         Content = text,
         Height = 44,
         Padding = new Thickness(4, 0),
-        FontWeight = FontWeight.Medium,
+        FontWeight = FontWeight.SemiBold,
         BorderThickness = new Thickness(1),
         CornerRadius = new CornerRadius(22),
         HorizontalAlignment = HorizontalAlignment.Stretch,

@@ -259,4 +259,5 @@ issue to take it down. The poster can still edit the issue afterwards, so look a
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). The app includes the Nunito font, under the
+[SIL Open Font License](src/T3Nudge/Assets/Fonts/OFL.txt).
