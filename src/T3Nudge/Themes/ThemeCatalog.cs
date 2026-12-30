@@ -28,6 +28,14 @@ internal static class ThemeCatalog
 
     private static string Folder => Path.Combine(Settings.Directory, "themes");
 
+    public static IEnumerable<string> BuiltInIds => BuiltIn.Select(entry => entry.Id);
+
+    /// <summary>The ones the user made or added.</summary>
+    public static IEnumerable<string> CustomIds => Custom.Keys;
+
+    /// <summary>Finds a theme the user already has, so adding it twice does not make a copy.</summary>
+    public static string? Find(CustomTheme theme) => Custom.FirstOrDefault(entry => entry.Value.Source.Json == theme.Json).Key;
+
     public static bool Has(string id) => All.Contains(id);
 
     /// <summary>Returns the plain card if the theme is gone.</summary>

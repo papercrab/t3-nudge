@@ -21,6 +21,13 @@ internal enum ApproveButton
     Hidden,
 }
 
+/// <summary>Whether the theme window gets other people's themes from GitHub.</summary>
+internal enum CommunityGallery
+{
+    Off,
+    On,
+}
+
 /// <summary>The app's own preferences. Never touches T3's files.</summary>
 internal static class Settings
 {
@@ -37,6 +44,8 @@ internal static class Settings
                 Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.Create),
                 "T3Nudge")).FullName;
 
+    private static string CreditPath => Path.Combine(Directory, "credit");
+
     // Named for the list of themes it once was, so earlier choices still load.
     private static string ThemePath => Path.Combine(Directory, "themeid");
 
@@ -52,6 +61,21 @@ internal static class Settings
             return Themes.ThemeCatalog.Default;
         }
     }
+
+    /// <summary>The name the user last put on a theme.</summary>
+    public static string LoadCredit()
+    {
+        try
+        {
+            return File.ReadAllText(CreditPath).Trim();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return "";
+        }
+    }
+
+    public static void SaveCredit(string credit) => File.WriteAllText(CreditPath, credit);
 
     public static void SaveTheme(string id) => File.WriteAllText(ThemePath, id);
 

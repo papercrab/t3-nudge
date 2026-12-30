@@ -133,6 +133,13 @@ internal sealed class NotificationView : Panel
         CheckReadAll();
     }
 
+    /// <summary>Shows only the drawing and these words, for a picture that is not a notification.</summary>
+    public void DisplayPicture(string title, string byline, string description, Scene scene)
+    {
+        Display(new PendingRequest("picture", "", title, byline, description, false), scene);
+        _kicker.IsVisible = _buttons.IsVisible = false;
+    }
+
     public void ShowApproving()
     {
         _wake.Stop();
