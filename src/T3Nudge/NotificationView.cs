@@ -15,6 +15,9 @@ namespace T3Nudge;
 /// <summary>The themed box with its text and buttons. Used by the pop-up and the theme previews.</summary>
 internal sealed class NotificationView : Panel
 {
+    // As far as Avalonia scrolls its own text for one notch of the wheel.
+    private const double WheelStep = 50;
+
     /// <summary>The app's own font: Nunito, then Inter for the few signs it lacks.</summary>
     public static readonly FontFamily UiFont = new("avares://T3Nudge/Assets/Fonts#Nunito, fonts:Inter#Inter");
 
@@ -45,6 +48,7 @@ internal sealed class NotificationView : Panel
     private readonly DispatcherTimer _wake = new() { Interval = TimeSpan.FromMilliseconds(800) };
     private bool _offersAnswers;
     private bool _hasReadAll;
+    private bool _isPicture;
     private readonly Button _showT3 = ActionButton("Show T3");
     private readonly Button _dismiss = ActionButton("Dismiss");
 
@@ -117,6 +121,10 @@ internal sealed class NotificationView : Panel
         Children.Add(_glass);
         Children.Add(_text);
 
+        // The text scrolls itself. This lets the wheel work over the rest of the pop-up too.
+        PointerWheelChanged += (_, e) =>
+            _bodyArea.Offset = _bodyArea.Offset.WithY(_bodyArea.Offset.Y - (e.Delta.Y * WheelStep));
+
         ActualThemeVariantChanged += (_, _) => ApplyScene();
     }
 
@@ -158,6 +166,7 @@ internal sealed class NotificationView : Panel
     /// <summary>Shows only the drawing and these words, for a picture that is not a notification.</summary>
     public void DisplayPicture(string title, string byline, string description, Scene scene)
     {
+        _isPicture = true;
         Display(new PendingRequest("picture", "", title, byline, description, false), scene);
         _kicker.IsVisible = _buttons.IsVisible = false;
     }
@@ -226,7 +235,8 @@ internal sealed class NotificationView : Panel
 
         Width = _scene.CanvasSize.Width;
         Height = _scene.CanvasSize.Height;
-        _body.MaxLines = _offersAnswers ? 0 : _scene.BodyMaxLines;
+        // A picture cannot be scrolled, so its text is cut to fit. Everything else can be read in full.
+        _body.MaxLines = _isPicture ? _scene.BodyMaxLines : 0;
         ArrangeButtons();
 
         _text.Margin = new Thickness(
