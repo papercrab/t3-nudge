@@ -295,6 +295,18 @@ internal sealed class ThemeWindow : Window
     {
         if (await CopyAsync(id) && ThemeCatalog.GetCustom(id) is { } theme)
         {
+            if (theme.Json.Length > CommunityThemes.MostLetters)
+            {
+                var small = theme.Compact();
+                if (small.Length > CommunityThemes.MostLetters)
+                {
+                    _home.Say($"{theme.Name} has too many pictures for a GitHub page. Save a file to send instead, or share a copy with fewer pictures.");
+                    return;
+                }
+
+                await Clipboard!.SetTextAsync(small);
+            }
+
             var opened = await Launcher.LaunchUriAsync(CommunityThemes.SharePage(theme.Name));
             _home.Say(opened
                 ? $"{theme.Name} is copied. Paste it into the page that opened in your browser. It is public once you submit it."

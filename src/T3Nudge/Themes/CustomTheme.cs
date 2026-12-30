@@ -9,10 +9,12 @@ namespace T3Nudge.Themes;
 /// <summary>What a user-made theme file holds: colors and shapes, never code.</summary>
 internal sealed record CustomThemeFile(
     string? Name, string? Description, CustomColors? Light, CustomColors? Dark, double? Corner, CustomShape[]? Behind, CustomShape[]? Front,
-    string? Credit = null, string? Collection = null, CustomPicture?[]? More = null);
+    string? Credit = null, string? Collection = null, CustomPicture?[]? More = null, string? About = null);
 
 /// <summary>Another picture that takes turns with the first. Colors it leaves out come from the first.</summary>
-internal sealed record CustomPicture(CustomColors? Light, CustomColors? Dark, double? Corner, CustomShape[]? Behind, CustomShape[]? Front);
+/// <param name="About">What it shows, in a few words, so that later pictures can differ from it.</param>
+internal sealed record CustomPicture(
+    CustomColors? Light, CustomColors? Dark, double? Corner, CustomShape[]? Behind, CustomShape[]? Front, string? About = null);
 
 internal sealed record CustomColors(string? Box, string? Outline, string? Text, string? Muted, string? Button, string? ButtonText);
 
@@ -30,9 +32,9 @@ internal sealed record CustomTheme(string Name, string Description, string? Cred
 {
     public const int NameLength = 40;
     public const int DescriptionLength = 120;
-    public const int MostPictures = 5;
+    public const int MostPictures = 20;
 
-    private const int MaxLength = 200_000;
+    private const int MaxLength = 1_000_000;
     private const int MaxShapes = 150;
 
     private static readonly JsonSerializerOptions Options = new()
@@ -54,11 +56,23 @@ internal sealed record CustomTheme(string Name, string Description, string? Cred
 
     public BoxTheme ToBoxTheme() => new(Name, Description, new Deck(Pictures, scene => scene));
 
+    /// <summary>What each picture shows, where the assistant said so.</summary>
+    public IReadOnlyList<string?> Abouts() => AllPictures(Read()).Select(picture => Short(picture.About, 100)).ToList();
+
+    /// <summary>The same theme with only some of its pictures.</summary>
+    public CustomTheme Part(int start, int count) =>
+        start == 0 && count >= Pictures.Count ? this : Of(AllPictures(Read()).Skip(start).Take(count).ToArray());
+
+    /// <summary>This theme with the other's pictures after its own.</summary>
+    public CustomTheme Plus(CustomTheme other) => Of([.. AllPictures(Read()), .. AllPictures(other.Read())]);
+
+    /// <summary>The file on one line, for places with a size limit.</summary>
+    public string Compact() => JsonSerializer.Serialize(Read(), new JsonSerializerOptions(Options) { WriteIndented = false });
+
     /// <summary>The same drawing with other words on it. An empty name or description gets a stock one.</summary>
     public CustomTheme With(string? name, string? description, string? credit, string? collection)
     {
-        var file = JsonSerializer.Deserialize<CustomThemeFile>(Json, Options)!;
-        return Parse(JsonSerializer.Serialize(file with { Name = name, Description = description, Credit = credit, Collection = collection }, Options));
+        return Parse(JsonSerializer.Serialize(Read() with { Name = name, Description = description, Credit = credit, Collection = collection }, Options));
     }
 
     /// <summary>Reads a theme, ignoring any words an assistant wrote around it.</summary>
@@ -116,6 +130,37 @@ internal sealed record CustomTheme(string Name, string Description, string? Cred
         var tidy = file with { Name = name, Description = description, Credit = credit, Collection = collection, More = more.Length > 0 ? more : null };
         return new(name, description, credit, collection, JsonSerializer.Serialize(tidy, Options), scenes);
     }
+
+    private CustomThemeFile Read() => JsonSerializer.Deserialize<CustomThemeFile>(Json, Options)!;
+
+    private CustomTheme Of(CustomPicture[] pictures)
+    {
+        var first = pictures[0];
+        return Parse(JsonSerializer.Serialize(
+            Read() with
+            {
+                Light = first.Light,
+                Dark = first.Dark,
+                Corner = first.Corner,
+                Behind = first.Behind,
+                Front = first.Front,
+                About = first.About,
+                More = pictures[1..],
+            },
+            Options));
+    }
+
+    // Each with its own colors, so it looks the same whichever picture comes first.
+    private static CustomPicture[] AllPictures(CustomThemeFile file) =>
+    [
+        new(file.Light, file.Dark, file.Corner, file.Behind, file.Front, file.About),
+        .. (file.More ?? []).OfType<CustomPicture>().Select(picture => picture with
+        {
+            Light = picture.Light ?? file.Light,
+            Dark = picture.Dark ?? file.Dark,
+            Corner = picture.Corner ?? file.Corner,
+        }),
+    ];
 
     private static string? Short(string? text, int length)
     {
