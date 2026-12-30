@@ -6,7 +6,7 @@ using static T3Nudge.Themes.Shapes;
 namespace T3Nudge.Themes;
 
 /// <summary>One swappable part of a robot.</summary>
-/// <param name="Phrase">What it adds to the idea, such as "plant-watering".</param>
+/// <param name="Phrase">What it adds to the idea, such as "plant-waterer". Empty for a base, which only gets a callout.</param>
 /// <param name="Label">Callout on the drawing.</param>
 internal sealed record RobotPart(string Phrase, string Label, Geometry[] Shapes, string Details = "")
 {
@@ -65,18 +65,18 @@ internal static class RobotTheme
 
     private static readonly RobotPart[] Bases =
     [
-        new("on tracks", "Tank tracks",
+        new("", "Tank tracks",
             [new RectangleGeometry(new Rect(150, 376, 320, 48), 24, 24)],
             "M168 400 A9 9 0 1 0 186 400 A9 9 0 1 0 168 400 M236 400 A9 9 0 1 0 254 400 A9 9 0 1 0 236 400 M304 400 A9 9 0 1 0 322 400 A9 9 0 1 0 304 400 M372 400 A9 9 0 1 0 390 400 A9 9 0 1 0 372 400 M436 400 A9 9 0 1 0 454 400 A9 9 0 1 0 436 400"),
-        new("on big wheels", "Balance wheels",
+        new("", "Balance wheels",
             [Oval(190, 394, 32), Oval(430, 394, 32)],
             "M178 394 A12 12 0 1 0 202 394 A12 12 0 1 0 178 394 M418 394 A12 12 0 1 0 442 394 A12 12 0 1 0 418 394"),
-        new("that hops", "Spring legs",
+        new("", "Spring legs",
             [Line("M190 374 L214 382 L166 392 L214 402 L190 410", 6), Line("M430 374 L454 382 L406 392 L454 402 L430 410", 6), Line("M154 420 H226 M394 420 H466", 11)]),
-        new("that hovers", "Lift fans",
+        new("", "Lift fans",
             [Shape("M130 380 H270 L254 404 H146 Z"), Shape("M350 380 H490 L474 404 H366 Z")],
             "M160 414 V426 M186 414 V430 M214 414 V430 M240 414 V426 M380 414 V426 M406 414 V430 M434 414 V430 M460 414 V426"),
-        new("that walks", "Walking legs",
+        new("", "Walking legs",
             [Line("M180 374 L156 396 L176 422 L152 422", 10), Line("M280 374 L262 396 L282 422 L258 422", 10), Line("M340 374 L358 396 L338 422 L362 422", 10), Line("M440 374 L464 396 L444 422 L468 422", 10)]),
     ];
 }
@@ -87,7 +87,7 @@ internal sealed record RobotScene(RobotPart Head, RobotPart Arms, RobotPart Base
     private static readonly Color Paper = Color.Parse("#0f3a6d");
     private static readonly Color Chalk = Color.Parse("#bfe6ff");
 
-    public override string Kicker => $"Build idea: {Head.Phrase} {Arms.Phrase} {Base.Phrase}";
+    public override string Kicker => $"{Head.Phrase} {Arms.Phrase}";
 
     public override ThemePalette Palette(bool dark) => new(
         Surface: Color.Parse("#0b2d56"),

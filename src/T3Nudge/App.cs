@@ -2,7 +2,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform;
-using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
 using T3Nudge.Platform;
 using T3Nudge.Themes;
@@ -23,11 +22,10 @@ internal sealed class App : Application
     private PopupWindow _popup = null!;
     private TrayIcon _tray = null!;
     private ThemeWindow? _themeWindow;
-    private CreateThemeWindow? _createWindow;
     private NativeMenuItem _startAtLogin = null!;
     private string _theme = Settings.LoadTheme();
     private ApproveButton _approveButton = Settings.Load<ApproveButton>();
-    private bool _isApproving;
+    private bool _isAnswering;
     private PendingRequest? _shown;
     private int _demos;
 
@@ -36,20 +34,23 @@ internal sealed class App : Application
     public override void Initialize()
     {
         Name = "T3 Nudge";
-        Styles.Add(new FluentTheme());
+        Styles.Add(Ui.Theme());
+        Resources = Ui.Colors();
         RequestedThemeVariant = T3Theme.Variant(Settings.Load<Appearance>());
     }
 
     public override void OnFrameworkInitializationCompleted()
     {
         Autostart.ApplySaved();
+        PopupFonts.Load();
 
         _popup = new PopupWindow(_desktop);
         _popup.Resize(Settings.Load<PopupSize>());
         _popup.ShowT3Requested += _desktop.ShowT3;
         _popup.DismissRequested += Dismiss;
-        _popup.ApproveRequested += Approve;
+        _popup.AnswerRequested += Answer;
         _popup.ThemesRequested += OpenThemes;
+        _popup.Moved += () => _themeWindow?.ShowPlace();
 
         _tray = new TrayIcon
         {
@@ -139,52 +140,12 @@ internal sealed class App : Application
         _themeWindow.AppearanceChosen += ChooseAppearance;
         _themeWindow.SizeChosen += ChooseSize;
         _themeWindow.TestRequested += DisplayDemo;
+        _themeWindow.CornerRequested += MoveToCorner;
         _themeWindow.ApproveButtonChosen += ChooseApproveButton;
-        _themeWindow.MakeRequested += OpenCreate;
-        _themeWindow.DeleteRequested += DeleteTheme;
+        _themeWindow.ThemesChanged += UseChangedThemes;
+        _themeWindow.FontChanged += () => UseChangedThemes(_theme);
         _themeWindow.Closed += (_, _) => _themeWindow = null;
         _themeWindow.Show();
-    }
-
-    /// <param name="id">The theme to change, or null to make a new one.</param>
-    private void OpenCreate(string? id)
-    {
-        if (_createWindow is not null)
-        {
-            _createWindow.Activate(); // It may hold a theme that is not saved yet.
-            return;
-        }
-
-        _createWindow = new CreateThemeWindow(id is null ? null : ThemeCatalog.GetCustom(id), _icon);
-        _createWindow.Closed += (_, _) => _createWindow = null;
-        _createWindow.Saved += theme =>
-        {
-            try
-            {
-                var saved = ThemeCatalog.Save(theme, id);
-                _createWindow?.Close();
-                UseChangedThemes(saved);
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                _createWindow?.ShowProblem($"The theme could not be saved. {e.Message}");
-            }
-        };
-        _createWindow.Show(_themeWindow!);
-    }
-
-    private void DeleteTheme(string id)
-    {
-        try
-        {
-            ThemeCatalog.Delete(id);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            // The file is in use or protected, so the theme stays in the list.
-        }
-
-        UseChangedThemes(ThemeCatalog.Has(_theme) ? _theme : ThemeCatalog.Default);
     }
 
     private void UseChangedThemes(string selected)
@@ -247,6 +208,16 @@ internal sealed class App : Application
         if (_shown is null)
         {
             DisplayDemo(); // Something to judge the size by.
+        }
+    }
+
+    private void MoveToCorner()
+    {
+        _popup.MoveToCorner();
+        _themeWindow?.ShowPlace();
+        if (_shown is null)
+        {
+            DisplayDemo(); // Shows where it went.
         }
     }
 
@@ -316,7 +287,7 @@ internal sealed class App : Application
     private void Display(PendingRequest request)
     {
         _shown = request;
-        _isApproving = false;
+        _isAnswering = false;
         // With --db, the requests are not from the T3 that would get the answer.
         var canApprove = request.CanApprove
             && _approveButton == ApproveButton.Shown
@@ -330,22 +301,22 @@ internal sealed class App : Application
         _popup.Hide();
     }
 
-    private async void Approve()
+    private async void Answer(bool approve)
     {
-        if (_shown is not { } request || _isApproving)
+        if (_shown is not { } request || _isAnswering)
         {
             return;
         }
 
         if (request.Id == DemoId)
         {
-            _popup.ShowNotice("It works. This was only a test, so nothing was approved.");
+            _popup.ShowNotice($"It works. This was only a test, so nothing was {(approve ? "approved" : "declined")}.");
             return;
         }
 
-        _isApproving = true;
-        _popup.ShowApproving();
-        var problem = await T3Approver.ApproveAsync(request);
+        _isAnswering = true;
+        _popup.ShowSending(approve);
+        var problem = await T3Responder.AnswerAsync(request, approve);
         if (problem is null)
         {
             _dismissed.Add(request.Id); // T3 can take a moment to mark it as answered.
@@ -357,10 +328,10 @@ internal sealed class App : Application
             return;
         }
 
-        _isApproving = false;
+        _isAnswering = false;
         if (problem is not null)
         {
-            _popup.ShowNotice($"Not approved. {problem} Click Show T3 to answer there.");
+            _popup.ShowNotice($"Not {(approve ? "approved" : "declined")}. {problem} Click Show T3 to answer there.");
             return;
         }
 

@@ -58,7 +58,7 @@ insert into orchestration_v2_projection_turn_items
   ('irb', 't1', 'n20', 'approval_request', 'waiting', 11,
    '{"requestId":"rb","requestKind":"command","prompt":"T3 offers no plain yes","options":[{"decision":"acceptForSession","label":"Always"}]}'),
   ('irc', 't1', 'n21', 'approval_request', 'waiting', 12,
-   '{"requestId":"rc","requestKind":"command","prompt":"T3 adds a warning","options":[{"decision":"accept","label":"Approve","warning":"Careful"}]}'),
+   '{"requestId":"rc","requestKind":"command","prompt":"T3 adds a warning","options":[{"decision":"accept","label":"Approve","warning":"Careful"},{"decision":"decline","label":"Decline"}]}'),
   ('ird', 't1', 'n22', 'approval_request', 'waiting', 13,
    '{"requestId":"rd","requestKind":"command","prompt":"Hidden \u202e character"}'),
   ('c1', 't1', 'n10', 'link_request', 'waiting', 10,

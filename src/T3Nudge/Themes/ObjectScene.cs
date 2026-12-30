@@ -30,13 +30,14 @@ internal sealed record ObjectScene(string Name, Rect Text, string Outline, Theme
     /// <summary>Parts in front of the body.</summary>
     public Action<DrawingContext>? Front { get; init; }
 
-    public FontFamily Lettering { get; init; } = NotificationView.UiFont;
+    /// <summary>A font that suits the object, unless the user picked their own.</summary>
+    public FontFamily? Lettering { get; init; }
 
     public override Rect BodyRect => Text;
 
     public override Thickness BodyPadding => default;
 
-    public override FontFamily TitleFont => Lettering;
+    public override FontFamily TitleFont => PopupFonts.IsDefault && Lettering is { } own ? own : base.TitleFont;
 
     public override Glass Glass => new(Shapes.Shape(Outline), Colors.Surface, Frost);
 

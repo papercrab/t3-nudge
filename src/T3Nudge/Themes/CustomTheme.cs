@@ -8,7 +8,13 @@ namespace T3Nudge.Themes;
 
 /// <summary>What a user-made theme file holds: colors and shapes, never code.</summary>
 internal sealed record CustomThemeFile(
-    string? Name, string? Description, CustomColors? Light, CustomColors? Dark, double? Corner, CustomShape[]? Behind, CustomShape[]? Front);
+    string? Name, string? Description, CustomColors? Light, CustomColors? Dark, double? Corner, CustomShape[]? Behind, CustomShape[]? Front,
+    string? Credit = null, string? Collection = null, CustomPicture?[]? More = null, string? About = null);
+
+/// <summary>Another picture that takes turns with the first. Colors it leaves out come from the first.</summary>
+/// <param name="About">What it shows, in a few words, so that later pictures can differ from it.</param>
+internal sealed record CustomPicture(
+    CustomColors? Light, CustomColors? Dark, double? Corner, CustomShape[]? Behind, CustomShape[]? Front, string? About = null);
 
 internal sealed record CustomColors(string? Box, string? Outline, string? Text, string? Muted, string? Button, string? ButtonText);
 
@@ -19,9 +25,16 @@ internal sealed record CustomShape(string? Path, double[]? Ellipse, string? Fill
 internal sealed class ThemeFormatException(string message) : Exception(message);
 
 /// <summary>A theme made from a <see cref="CustomThemeFile"/>, checked so that the text stays readable.</summary>
-internal sealed record CustomTheme(string Name, string Description, string Json, Scene Scene)
+/// <param name="Credit">Who made it, if they said.</param>
+/// <param name="Collection">The set it belongs to, if any.</param>
+/// <param name="Pictures">At least one. Each notification gets the next.</param>
+internal sealed record CustomTheme(string Name, string Description, string? Credit, string? Collection, string Json, IReadOnlyList<Scene> Pictures)
 {
-    private const int MaxLength = 200_000;
+    public const int NameLength = 40;
+    public const int DescriptionLength = 120;
+    public const int MostPictures = 20;
+
+    private const int MaxLength = 1_000_000;
     private const int MaxShapes = 150;
 
     private static readonly JsonSerializerOptions Options = new()
@@ -29,6 +42,7 @@ internal sealed record CustomTheme(string Name, string Description, string Json,
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         PropertyNameCaseInsensitive = true,
         AllowTrailingCommas = true,
+        NumberHandling = JsonNumberHandling.AllowReadingFromString,
         ReadCommentHandling = JsonCommentHandling.Skip,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         WriteIndented = true,
@@ -37,7 +51,29 @@ internal sealed record CustomTheme(string Name, string Description, string Json,
     private static readonly Regex PathText = new(@"^[MmLlHhVvCcSsQqTtAaZz0-9eE\s,.+-]+$", RegexOptions.Compiled);
     private static readonly Regex HexColor = new("^#[0-9a-fA-F]{6}$", RegexOptions.Compiled);
 
-    public BoxTheme ToBoxTheme() => new(Name, Description, new Deck([Scene], _ => Name));
+    /// <summary>The picture that stands for the whole theme.</summary>
+    public Scene Scene => Pictures[0];
+
+    public BoxTheme ToBoxTheme() => new(Name, Description, new Deck(Pictures, scene => scene));
+
+    /// <summary>What each picture shows, where the assistant said so.</summary>
+    public IReadOnlyList<string?> Abouts() => AllPictures(Read()).Select(picture => Short(picture.About, 100)).ToList();
+
+    /// <summary>The same theme with only some of its pictures.</summary>
+    public CustomTheme Part(int start, int count) =>
+        start == 0 && count >= Pictures.Count ? this : Of(AllPictures(Read()).Skip(start).Take(count).ToArray());
+
+    /// <summary>This theme with the other's pictures after its own.</summary>
+    public CustomTheme Plus(CustomTheme other) => Of([.. AllPictures(Read()), .. AllPictures(other.Read())]);
+
+    /// <summary>The file on one line, for places with a size limit.</summary>
+    public string Compact() => JsonSerializer.Serialize(Read(), new JsonSerializerOptions(Options) { WriteIndented = false });
+
+    /// <summary>The same drawing with other words on it. An empty name or description gets a stock one.</summary>
+    public CustomTheme With(string? name, string? description, string? credit, string? collection)
+    {
+        return Parse(JsonSerializer.Serialize(Read() with { Name = name, Description = description, Credit = credit, Collection = collection }, Options));
+    }
 
     /// <summary>Reads a theme, ignoring any words an assistant wrote around it.</summary>
     /// <exception cref="ThemeFormatException"/>
@@ -70,19 +106,61 @@ internal sealed record CustomTheme(string Name, string Description, string Json,
             throw new ThemeFormatException("The theme has no colors.");
         }
 
-        var behind = file.Behind ?? [];
-        var front = file.Front ?? [];
-        if (behind.Length + front.Length > MaxShapes)
+        // A picture with nothing in it is left out rather than losing the whole theme.
+        var more = (file.More ?? []).OfType<CustomPicture>()
+            .Where(picture => (picture.Behind?.Length ?? 0) + (picture.Front?.Length ?? 0) > 0)
+            .Take(MostPictures - 1)
+            .ToArray();
+        CustomPicture[] pictures = [new(light, dark, file.Corner, file.Behind, file.Front), .. more];
+        if (pictures.Any(picture => (picture.Behind?.Length ?? 0) + (picture.Front?.Length ?? 0) > MaxShapes))
         {
             throw new ThemeFormatException("That theme has too many shapes.");
         }
 
-        var name = Short(file.Name, 40) ?? "My theme";
-        var description = Short(file.Description, 120) ?? "Made by you.";
-        var corner = file.Corner is { } value && double.IsFinite(value) ? Math.Clamp(value, 0, 64) : 32;
-        var scene = new CustomScene(Palette(light, false), Palette(dark, true), corner, Shapes(behind), Shapes(front));
-        return new(name, description, JsonSerializer.Serialize(file with { Name = name, Description = description }, Options), scene);
+        var name = Short(file.Name, NameLength) ?? "My theme";
+        var description = Short(file.Description, DescriptionLength) ?? "A custom theme.";
+        var credit = Short(file.Credit, NameLength);
+        var collection = Short(file.Collection, NameLength);
+        var scenes = pictures.Select(picture => (Scene)new CustomScene(
+            Palette(picture.Light ?? light, false),
+            Palette(picture.Dark ?? dark, true),
+            (picture.Corner ?? file.Corner) is { } value && double.IsFinite(value) ? Math.Clamp(value, 0, 64) : 32,
+            Shapes(picture.Behind ?? []),
+            Shapes(picture.Front ?? []))).ToArray();
+        var tidy = file with { Name = name, Description = description, Credit = credit, Collection = collection, More = more.Length > 0 ? more : null };
+        return new(name, description, credit, collection, JsonSerializer.Serialize(tidy, Options), scenes);
     }
+
+    private CustomThemeFile Read() => JsonSerializer.Deserialize<CustomThemeFile>(Json, Options)!;
+
+    private CustomTheme Of(CustomPicture[] pictures)
+    {
+        var first = pictures[0];
+        return Parse(JsonSerializer.Serialize(
+            Read() with
+            {
+                Light = first.Light,
+                Dark = first.Dark,
+                Corner = first.Corner,
+                Behind = first.Behind,
+                Front = first.Front,
+                About = first.About,
+                More = pictures[1..],
+            },
+            Options));
+    }
+
+    // Each with its own colors, so it looks the same whichever picture comes first.
+    private static CustomPicture[] AllPictures(CustomThemeFile file) =>
+    [
+        new(file.Light, file.Dark, file.Corner, file.Behind, file.Front, file.About),
+        .. (file.More ?? []).OfType<CustomPicture>().Select(picture => picture with
+        {
+            Light = picture.Light ?? file.Light,
+            Dark = picture.Dark ?? file.Dark,
+            Corner = picture.Corner ?? file.Corner,
+        }),
+    ];
 
     private static string? Short(string? text, int length)
     {
