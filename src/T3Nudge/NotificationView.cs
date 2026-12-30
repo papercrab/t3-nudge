@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Controls.Primitives;
@@ -36,15 +37,19 @@ internal sealed class NotificationView : Panel
     };
 
     private readonly ScrollViewer _bodyArea;
-    private readonly Button _approve = ActionButton("");
+    private readonly AnswerButton _approve = new("M1,6 L5,10 L12,2");
+    private readonly AnswerButton _decline = new("M2,2 L11,11 M11,2 L2,11");
     private readonly Grid _buttons = new() { Margin = new Thickness(0, 10, 0, 0) };
 
-    // A pop-up can appear under a click meant for something else, so Approve wakes up late.
+    // A pop-up can appear under a click meant for something else, so the answers wake up late.
     private readonly DispatcherTimer _wake = new() { Interval = TimeSpan.FromMilliseconds(800) };
-    private bool _offersApprove;
+    private bool _offersAnswers;
     private bool _hasReadAll;
     private readonly Button _showT3 = ActionButton("Show T3");
     private readonly Button _dismiss = ActionButton("Dismiss");
+
+    // Going to look is not an answer, so beside the answers it is a small button up by the request.
+    private readonly Button _look = ActionButton("Show T3");
     private readonly TextBlock _themesText = new() { Text = "Change theme", FontSize = 14, TextDecorations = TextDecorations.Underline };
     private readonly Button _themes;
     private readonly Border _text;
@@ -56,6 +61,7 @@ internal sealed class NotificationView : Panel
         Height = Scene.Canvas.Height;
 
         _showT3.Click += (_, _) => ShowT3Requested?.Invoke();
+        _look.Click += (_, _) => ShowT3Requested?.Invoke();
         _dismiss.Click += (_, _) => DismissRequested?.Invoke();
 
         _themes = new Button
@@ -68,16 +74,22 @@ internal sealed class NotificationView : Panel
             IsVisible = false,
         };
         _themes.Click += (_, _) => ThemesRequested?.Invoke();
-        Grid.SetColumn(_themes, 1);
-        var kindRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { _kind, _themes } };
+        _look.Height = 24;
+        _look.MinHeight = 0;
+        _look.FontSize = 14;
+        _look.Padding = new Thickness(12, 0);
+        _kind.VerticalAlignment = VerticalAlignment.Center;
+        var kickerRow = WithEnd(_kicker, _themes);
+        var kindRow = WithEnd(_kind, _look);
 
         _approve.Click += (_, _) => ApproveOrReadOn();
+        _decline.Click += (_, _) => AnswerRequested?.Invoke(false);
         _wake.Tick += (_, _) =>
         {
             _wake.Stop();
-            _approve.IsEnabled = true;
+            _approve.IsEnabled = _decline.IsEnabled = true;
         };
-        _buttons.Children.AddRange([_approve, _showT3, _dismiss]);
+        _buttons.Children.AddRange([_approve, _decline, _showT3, _dismiss]);
 
         _bodyArea = new ScrollViewer
         {
@@ -88,7 +100,7 @@ internal sealed class NotificationView : Panel
 
         // Not ScrollChanged, which stays silent when the next request is the same size.
         _bodyArea.LayoutUpdated += (_, _) => CheckReadAll();
-        var header = new StackPanel { Spacing = 3, Children = { _kicker, _title, kindRow } };
+        var header = new StackPanel { Spacing = 3, Children = { kickerRow, _title, kindRow } };
         var layout = new Grid
         {
             RowDefinitions = new RowDefinitions("Auto,*,Auto"),
@@ -112,7 +124,8 @@ internal sealed class NotificationView : Panel
 
     public event Action? DismissRequested;
 
-    public event Action? ApproveRequested;
+    /// <summary>Raised with true for Approve and false for Decline.</summary>
+    public event Action<bool>? AnswerRequested;
 
     public event Action? ThemesRequested;
 
@@ -129,8 +142,13 @@ internal sealed class NotificationView : Panel
         _kind.Text = request.Kind;
         _body.Text = request.Body;
         _scene = scene;
-        _offersApprove = request.CanApprove;
+        _offersAnswers = request.CanApprove;
         _hasReadAll = false;
+        _decline.Label = "Decline";
+        _decline.ShowsSign = true;
+        _approve.IsEnabled = _decline.IsEnabled = false;
+        _wake.Stop();
+        _wake.Start();
         _bodyArea.Offset = default;
         _body.InvalidateMeasure();
         ApplyScene();
@@ -144,17 +162,19 @@ internal sealed class NotificationView : Panel
         _kicker.IsVisible = _buttons.IsVisible = false;
     }
 
-    public void ShowApproving()
+    public void ShowSending(bool approve)
     {
         _wake.Stop();
-        _approve.IsEnabled = false;
-        _approve.Content = "Approving";
+        _approve.IsEnabled = _decline.IsEnabled = false;
+        var pressed = approve ? _approve : _decline;
+        pressed.Label = approve ? "Approving" : "Declining";
+        pressed.ShowsSign = false;
     }
 
-    /// <summary>Replaces the Approve button with a message.</summary>
+    /// <summary>Replaces the answer buttons with a message.</summary>
     public void ShowNotice(string text)
     {
-        _offersApprove = false;
+        _offersAnswers = false;
         _body.Text = text;
         _bodyArea.Offset = default;
         ApplyScene();
@@ -165,7 +185,7 @@ internal sealed class NotificationView : Panel
     {
         if (_hasReadAll)
         {
-            ApproveRequested?.Invoke();
+            AnswerRequested?.Invoke(true);
         }
         else
         {
@@ -175,7 +195,7 @@ internal sealed class NotificationView : Panel
 
     private void CheckReadAll()
     {
-        if (!_offersApprove || _hasReadAll)
+        if (!_offersAnswers || _hasReadAll)
         {
             return;
         }
@@ -183,7 +203,8 @@ internal sealed class NotificationView : Panel
         // Nothing is measured until the pop-up has been laid out.
         var isLaidOut = _bodyArea.Viewport.Height > 0 && _body.IsMeasureValid && _body.IsArrangeValid;
         _hasReadAll = isLaidOut && _bodyArea.Offset.Y + _bodyArea.Viewport.Height >= _bodyArea.Extent.Height - 2;
-        _approve.Content = _hasReadAll ? "Approve" : "Read more";
+        _approve.Label = _hasReadAll ? "Approve" : "Read more";
+        _approve.ShowsSign = _hasReadAll;
         if (_hasReadAll)
         {
             _approve.IsEnabled = false;
@@ -192,8 +213,7 @@ internal sealed class NotificationView : Panel
         }
         else
         {
-            _wake.Stop();
-            _approve.IsEnabled = true;
+            _approve.IsEnabled = true; // Reading on is always safe.
         }
     }
 
@@ -206,15 +226,8 @@ internal sealed class NotificationView : Panel
 
         Width = _scene.CanvasSize.Width;
         Height = _scene.CanvasSize.Height;
-        _body.MaxLines = _offersApprove ? 0 : _scene.BodyMaxLines;
-        _approve.IsVisible = _offersApprove;
-        _buttons.ColumnDefinitions = new ColumnDefinitions(_offersApprove ? "*,8,*,8,*" : "0,0,*,12,*");
-        Grid.SetColumn(_showT3, 2);
-        Grid.SetColumn(_dismiss, 4);
-        foreach (var button in new[] { _approve, _showT3, _dismiss })
-        {
-            button.FontSize = _offersApprove ? 16 : 18;
-        }
+        _body.MaxLines = _offersAnswers ? 0 : _scene.BodyMaxLines;
+        ArrangeButtons();
 
         _text.Margin = new Thickness(
             _scene.BodyRect.Left,
@@ -233,9 +246,9 @@ internal sealed class NotificationView : Panel
         _title.Foreground = _body.Foreground = new SolidColorBrush(palette.Text);
         _themesText.Foreground = new SolidColorBrush(palette.Text);
         Paint(_themes, Colors.Transparent, Colors.Transparent, palette.Text, Colors.Transparent);
-        foreach (var button in new[] { _approve, _showT3, _dismiss })
+        foreach (var button in new[] { _approve, _decline, _look, _showT3, _dismiss })
         {
-            if (button == _approve || (button == _showT3 && !_offersApprove))
+            if (button == _approve || (button == _showT3 && !_offersAnswers))
             {
                 Paint(button, palette.Accent, palette.AccentHover, palette.AccentForeground, palette.Accent);
                 if (_scene.Glass is not null)
@@ -252,6 +265,17 @@ internal sealed class NotificationView : Panel
                 }
             }
         }
+    }
+
+    // Three equal answers, or two when T3 is the only place to answer.
+    private void ArrangeButtons()
+    {
+        _approve.IsVisible = _decline.IsVisible = _look.IsVisible = _offersAnswers;
+        _showT3.IsVisible = !_offersAnswers;
+        _buttons.ColumnDefinitions = new ColumnDefinitions(_offersAnswers ? "*,8,*,8,*" : "*,12,*");
+        Grid.SetColumn(_decline, 2);
+        Grid.SetColumn(_dismiss, _offersAnswers ? 4 : 2);
+        _dismiss.FontSize = _offersAnswers ? 16 : 18;
     }
 
     /// <summary>Makes a painted button look like a thinner piece of the same glass.</summary>
@@ -285,6 +309,13 @@ internal sealed class NotificationView : Panel
         }
     }
 
+    private static Grid WithEnd(Control start, Control end)
+    {
+        end.Margin = new Thickness(10, 0, 0, 0);
+        Grid.SetColumn(end, 1);
+        return new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { start, end } };
+    }
+
     private static TextBlock Line(double size, FontWeight weight = FontWeight.Medium) => new()
     {
         FontSize = size,
@@ -293,17 +324,69 @@ internal sealed class NotificationView : Panel
         TextTrimming = TextTrimming.CharacterEllipsis,
     };
 
-    private static Button ActionButton(string text) => new()
+    private static Button ActionButton(string text) => Style(new Button { Content = text });
+
+    private static T Style<T>(T button)
+        where T : Button
     {
-        Content = text,
-        Height = 44,
-        Padding = new Thickness(4, 0),
-        FontWeight = FontWeight.SemiBold,
-        BorderThickness = new Thickness(1),
-        Cursor = new Cursor(StandardCursorType.Hand),
-        CornerRadius = new CornerRadius(22),
-        HorizontalAlignment = HorizontalAlignment.Stretch,
-        HorizontalContentAlignment = HorizontalAlignment.Center,
-        VerticalContentAlignment = VerticalAlignment.Center,
-    };
+        button.Height = 44;
+        button.FontSize = 18;
+        button.Padding = new Thickness(4, 0);
+        button.FontWeight = FontWeight.SemiBold;
+        button.BorderThickness = new Thickness(1);
+        button.Cursor = new Cursor(StandardCursorType.Hand);
+        button.CornerRadius = new CornerRadius(22);
+        button.HorizontalAlignment = HorizontalAlignment.Stretch;
+        button.HorizontalContentAlignment = HorizontalAlignment.Center;
+        button.VerticalContentAlignment = VerticalAlignment.Center;
+        return button;
+    }
+
+    /// <summary>A button with a sign as well as a word, so Decline is not mistaken for Dismiss.</summary>
+    private sealed class AnswerButton : Button
+    {
+        private readonly TextBlock _label = new();
+        private readonly Avalonia.Controls.Shapes.Path _sign;
+
+        public AnswerButton(string sign)
+        {
+            Style(this);
+            FontSize = 16;
+            _sign = new Avalonia.Controls.Shapes.Path
+            {
+                Data = Geometry.Parse(sign),
+                StrokeThickness = 2.4,
+                StrokeLineCap = PenLineCap.Round,
+                StrokeJoin = PenLineJoin.Round,
+                VerticalAlignment = VerticalAlignment.Center,
+                [!Avalonia.Controls.Shapes.Shape.StrokeProperty] = _label[!TextBlock.ForegroundProperty],
+            };
+            Content = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing = 7,
+                Children =
+                {
+                    _sign,
+                    _label,
+                },
+            };
+        }
+
+        public bool ShowsSign
+        {
+            set => _sign.IsVisible = value;
+        }
+
+        public string Label
+        {
+            set
+            {
+                _label.Text = value;
+                AutomationProperties.SetName(this, value);
+            }
+        }
+
+        protected override Type StyleKeyOverride => typeof(Button);
+    }
 }

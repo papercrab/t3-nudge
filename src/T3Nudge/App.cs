@@ -25,7 +25,7 @@ internal sealed class App : Application
     private NativeMenuItem _startAtLogin = null!;
     private string _theme = Settings.LoadTheme();
     private ApproveButton _approveButton = Settings.Load<ApproveButton>();
-    private bool _isApproving;
+    private bool _isAnswering;
     private PendingRequest? _shown;
     private int _demos;
 
@@ -48,7 +48,7 @@ internal sealed class App : Application
         _popup.Resize(Settings.Load<PopupSize>());
         _popup.ShowT3Requested += _desktop.ShowT3;
         _popup.DismissRequested += Dismiss;
-        _popup.ApproveRequested += Approve;
+        _popup.AnswerRequested += Answer;
         _popup.ThemesRequested += OpenThemes;
         _popup.Moved += () => _themeWindow?.ShowPlace();
 
@@ -287,7 +287,7 @@ internal sealed class App : Application
     private void Display(PendingRequest request)
     {
         _shown = request;
-        _isApproving = false;
+        _isAnswering = false;
         // With --db, the requests are not from the T3 that would get the answer.
         var canApprove = request.CanApprove
             && _approveButton == ApproveButton.Shown
@@ -301,22 +301,22 @@ internal sealed class App : Application
         _popup.Hide();
     }
 
-    private async void Approve()
+    private async void Answer(bool approve)
     {
-        if (_shown is not { } request || _isApproving)
+        if (_shown is not { } request || _isAnswering)
         {
             return;
         }
 
         if (request.Id == DemoId)
         {
-            _popup.ShowNotice("It works. This was only a test, so nothing was approved.");
+            _popup.ShowNotice($"It works. This was only a test, so nothing was {(approve ? "approved" : "declined")}.");
             return;
         }
 
-        _isApproving = true;
-        _popup.ShowApproving();
-        var problem = await T3Approver.ApproveAsync(request);
+        _isAnswering = true;
+        _popup.ShowSending(approve);
+        var problem = await T3Responder.AnswerAsync(request, approve);
         if (problem is null)
         {
             _dismissed.Add(request.Id); // T3 can take a moment to mark it as answered.
@@ -328,10 +328,10 @@ internal sealed class App : Application
             return;
         }
 
-        _isApproving = false;
+        _isAnswering = false;
         if (problem is not null)
         {
-            _popup.ShowNotice($"Not approved. {problem} Click Show T3 to answer there.");
+            _popup.ShowNotice($"Not {(approve ? "approved" : "declined")}. {problem} Click Show T3 to answer there.");
             return;
         }
 

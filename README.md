@@ -3,7 +3,7 @@
 **Never leave T3 Code waiting without knowing it.** T3 Nudge pops up when
 [T3 Code](https://t3.codes) needs your approval or an answer and you are in another window.
 
-![A pop-up that says a project wants to run the command npm test, with Approve, Show T3 and Dismiss buttons](docs/popup.png)
+![A pop-up that says a project wants to run the command npm test, with Approve, Decline and Dismiss buttons and a small Show T3 button](docs/popup.png)
 
 **[Download for Windows or Ubuntu](https://github.com/papercrab/t3-nudge/releases/latest)** | [How to install](#install)
 
@@ -14,7 +14,7 @@ Free and open source. Unofficial: not made or endorsed by T3 Tools, Inc.
 An agent can stop to ask you something minutes after you look away, and it waits until
 you answer. T3 Nudge helps when you:
 
-- **Say yes without switching windows.** Approve a simple request right on the pop-up.
+- **Answer without switching windows.** Approve or decline a simple request right on the pop-up.
 - **Do something else during a long task.** Read, write or browse, and come back when you are needed.
 - **Run several threads at once.** The pop-up names the thread that is waiting.
 - **Want to know if it is urgent.** See the command or question before you switch windows.
@@ -26,9 +26,9 @@ It only tells you when T3 needs you, not when a task finishes.
 
 1. T3 Code asks for something while you are in another window.
 2. A pop-up shows which thread is waiting and what it wants.
-3. Click **Approve** to say yes, **Show T3** to answer there, or **Dismiss** to hide the pop-up.
+3. Click **Approve** or **Decline** to answer, **Show T3** to answer there, or **Dismiss** to hide the pop-up.
 
-See [Approve from the pop-up](#approve-from-the-pop-up) for when that button appears.
+See [Answer from the pop-up](#answer-from-the-pop-up) for when the answer buttons appear.
 
 ## Install
 
@@ -71,18 +71,20 @@ To stop it, click the crab icon in the top bar and choose **Exit**. To remove it
 - The tray icon needs AppIndicator support. Ubuntu includes it. Plain GNOME needs
   the AppIndicator extension.
 
-## Approve from the pop-up
+## Answer from the pop-up
 
 **Approve** says yes once, the same as **Approve** in T3 Code. It never chooses "always allow".
+**Decline** says no, the same as **Decline** in T3 Code. The agent is told you said no. **Dismiss** is not an answer:
+it only hides the pop-up, and T3 Code keeps waiting.
 
-- It appears for yes-or-no requests: run a command, change or read a file, use an app, or
+- They appear for yes-or-no requests: run a command, change or read a file, use an app, or
   get a permission.
-- If the text is long, the button says **Read more** until you reach the end.
+- If the text is long, **Approve** says **Read more** until you reach the end.
 - Questions, sign-ins, code pushes and anything the pop-up cannot show in full still open in T3.
-- It wakes up a moment after the pop-up appears, so a stray click does not approve something.
-- If T3 Code is set to full access, it seldom asks, so you will seldom see the button.
+- They wake up a moment after the pop-up appears, so a stray click does not answer for you.
+- If T3 Code is set to full access, it seldom asks, so you will seldom see the buttons.
 
-To remove the button, open T3 Nudge and untick **Show the Approve button**.
+To remove them, open T3 Nudge and untick **Show Approve and Decline**.
 
 ## Themes
 
@@ -172,7 +174,7 @@ work you made.
 | Move it | Drag any part except the buttons. It stays on that screen, in that spot. **Move it back to the corner** in the T3 Nudge window undoes it |
 | Hide while T3 is focused | See [Ubuntu notes](#ubuntu-notes) for the Wayland exception |
 | Show T3 | Brings T3 Code forward |
-| Approve | Says yes once, through T3 Code on this computer |
+| Approve or Decline | Says yes once, or no, through T3 Code on this computer |
 | Dismiss | Hides that request until restart or **Show pending again** |
 | Start at login | On by default. Turn it off in the tray menu |
 | Size | Small, Medium or Large, in the T3 Nudge window |
@@ -200,7 +202,7 @@ Each click on **Try it out** shows a different example, labeled as a test.
 
 - The app contacts nothing on the internet by itself, unless you turn on **Show top community themes**.
   Then it gets the list from GitHub each time you open its window. GitHub sees your IP address, as with any website.
-- **Approve** asks T3's own command-line tool for a permission that lasts two minutes, then sends
+- **Approve** and **Decline** ask T3's own command-line tool for a permission that lasts two minutes, then send
   your answer to T3 Code on this computer. The permission is not saved.
 - **Make theme** runs your Claude Code or Codex, which sends your description to that service.
 - Reads `~/.t3/userdata/statev2.sqlite` (`%USERPROFILE%\.t3\...` on Windows), or
@@ -235,7 +237,7 @@ src/T3Nudge/
   Program.cs                entry point, options, single-instance lock
   SingleInstance.cs         a second launch opens the running copy
   App.cs                    tray icon, polling
-  T3Approver.cs             sends an approval to T3 Code
+  T3Responder.cs            sends a yes or no to T3 Code
   Command.cs                runs the T3, Claude Code and Codex tools
   PopupWindow.cs            the floating window
   NotificationView.cs       text and buttons, shared with the previews

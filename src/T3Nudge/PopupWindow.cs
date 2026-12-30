@@ -53,7 +53,7 @@ internal sealed class PopupWindow : Window
 
         _view.ShowT3Requested += () => ShowT3Requested?.Invoke();
         _view.DismissRequested += () => DismissRequested?.Invoke();
-        _view.ApproveRequested += () => ApproveRequested?.Invoke();
+        _view.AnswerRequested += approve => AnswerRequested?.Invoke(approve);
         _view.ThemesRequested += () => ThemesRequested?.Invoke();
         PositionChanged += (_, _) => KeepInPlace();
 
@@ -80,16 +80,17 @@ internal sealed class PopupWindow : Window
 
     public event Action? DismissRequested;
 
-    public event Action? ApproveRequested;
+    /// <summary>Raised with true for Approve and false for Decline.</summary>
+    public event Action<bool>? AnswerRequested;
 
     public event Action? ThemesRequested;
 
     /// <summary>Raised after the user drags the pop-up somewhere.</summary>
     public event Action? Moved;
 
-    public void ShowApproving() => _view.ShowApproving();
+    public void ShowSending(bool approve) => _view.ShowSending(approve);
 
-    /// <summary>Replaces the Approve button with a message.</summary>
+    /// <summary>Replaces the answer buttons with a message.</summary>
     public void ShowNotice(string text) => _view.ShowNotice(text);
 
     public void Display(PendingRequest request, Scene scene)
