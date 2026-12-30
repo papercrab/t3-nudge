@@ -7,8 +7,10 @@ namespace T3Nudge.Themes;
 /// <param name="Path">The program to run.</param>
 internal sealed record ThemeMaker(string Name, string Path, bool IsClaude)
 {
-    private static readonly TimeSpan FirstPicture = TimeSpan.FromMinutes(5);
-    private static readonly TimeSpan EachExtraPicture = TimeSpan.FromMinutes(2.5);
+    // Longer answers are more likely to be cut short or have a slip in them.
+    private const int AtOnce = 4;
+
+    private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(8);
 
     /// <summary>The assistants found on this computer.</summary>
     public static IReadOnlyList<ThemeMaker> FindAll()
@@ -32,8 +34,7 @@ internal sealed record ThemeMaker(string Name, string Path, bool IsClaude)
         var count = pictures == 1
             ? "Draw one picture, and leave out \"more\"."
             : $"Draw {pictures} pictures that take turns, one for each notification. The first is the theme itself. Put the other {pictures - 1} in \"more\". "
-                + "All belong to the same theme, but each must be clearly different at a glance: another character, object, pose or place, not the same drawing in new colors. "
-                + "Draw every one with the same care.";
+                + Different;
         if (current is not null && current.Pictures.Count != pictures)
         {
             count += $" The theme has {current.Pictures.Count} now, so {(current.Pictures.Count < pictures ? "keep those and add new ones" : "keep the best")}.";
@@ -45,17 +46,90 @@ internal sealed record ThemeMaker(string Name, string Path, bool IsClaude)
         return $"{Format}\n\n{task}\n\n{count}\n\nAnswer with the JSON object only.";
     }
 
+    /// <summary>Draws a few pictures at a time. If a later part fails or is stopped, the pictures so far are returned.</summary>
+    /// <param name="wish">What to draw or change, or null to only change how many pictures there are.</param>
+    /// <param name="drawn">Told how many pictures are ready.</param>
     /// <exception cref="ThemeFormatException"/>
     /// <exception cref="OperationCanceledException"/>
-    public async Task<CustomTheme> MakeAsync(string wish, CustomTheme? current, int pictures, CancellationToken cancel)
+    public async Task<CustomTheme> MakeAsync(string? wish, CustomTheme? current, int pictures, Action<int> drawn, CancellationToken cancel)
+    {
+        CustomTheme theme;
+        if (current is null)
+        {
+            theme = await DrawAsync(Instructions(wish ?? "", null, Math.Min(pictures, AtOnce)), cancel);
+        }
+        else
+        {
+            theme = current.Part(0, pictures);
+            if (wish is not null)
+            {
+                theme = await ChangeAsync(wish, theme, drawn, cancel);
+            }
+        }
+
+        while (theme.Pictures.Count < pictures)
+        {
+            drawn(theme.Pictures.Count);
+            var count = Math.Min(pictures - theme.Pictures.Count, AtOnce);
+            try
+            {
+                var next = await DrawAsync(MoreInstructions(wish, theme, count), cancel);
+                theme = theme.Plus(next.Part(0, count));
+            }
+            catch (Exception e) when (e is ThemeFormatException or OperationCanceledException && theme.Json != current?.Json)
+            {
+                break;
+            }
+        }
+
+        return theme;
+    }
+
+    private async Task<CustomTheme> ChangeAsync(string wish, CustomTheme theme, Action<int> drawn, CancellationToken cancel)
+    {
+        CustomTheme? changed = null;
+        for (var start = 0; start < theme.Pictures.Count; start += AtOnce)
+        {
+            var part = theme.Part(start, AtOnce);
+            var answer = (await DrawAsync(Instructions(wish, part, part.Pictures.Count), cancel)).Part(0, part.Pictures.Count);
+            changed = changed?.Plus(answer) ?? answer;
+            drawn(changed.Pictures.Count);
+        }
+
+        return changed!;
+    }
+
+    // Sends one drawing to match and only a few words about the others, to keep the request short.
+    private static string MoreInstructions(string? wish, CustomTheme theme, int count)
+    {
+        var shown = string.Join("\n", theme.Abouts().Select((about, i) => $"{i + 1}. {about ?? "(not described)"}"));
+        var asked = wish is null ? "" : $"\n\nThe user asked for:\n<description>\n{wish}\n</description>";
+        return $"""
+            {Format}
+
+            Here is a theme, with the first of its pictures:
+            <theme>
+            {theme.Part(0, 1).Json}
+            </theme>{asked}
+
+            It already has these pictures:
+            {shown}
+
+            Draw {(count == 1 ? "1 new picture" : $"{count} new pictures")} for it in the same style. {Different}
+            Answer with a JSON object in the same format that holds only the new {(count == 1 ? "picture, without \"more\"" : $"pictures: one as the theme itself and {count - 1} in \"more\"")}. Do not repeat the ones it has.
+
+            Answer with the JSON object only.
+            """;
+    }
+
+    private async Task<CustomTheme> DrawAsync(string request, CancellationToken cancel)
     {
         // An empty folder, so the assistant has no project to read.
         var folder = System.IO.Directory.CreateTempSubdirectory("t3-nudge-").FullName;
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
-        limit.CancelAfter(FirstPicture + ((pictures - 1) * EachExtraPicture));
+        limit.CancelAfter(Timeout);
         try
         {
-            var request = Instructions(wish, current, pictures);
             var answer = await AskAsync(request, folder, limit.Token);
             try
             {
@@ -69,7 +143,7 @@ internal sealed record ThemeMaker(string Name, string Path, bool IsClaude)
         }
         catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
         {
-            throw new ThemeFormatException($"{Name} took too long. Try again, or ask for something simpler or fewer pictures.");
+            throw new ThemeFormatException($"{Name} took too long. Try again, or ask for something simpler.");
         }
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException or IOException or JsonException)
         {
@@ -122,6 +196,10 @@ internal sealed record ThemeMaker(string Name, string Path, bool IsClaude)
         return new($"{Name} could not make it. {(line.Length > 200 ? line[..200] : line)}".TrimEnd());
     }
 
+    private const string Different =
+        "All belong to the same theme, but each must be clearly different at a glance: another character, object, pose or place, not the same drawing in new colors. "
+        + "Draw every one with the same care.";
+
     private const string Format = """
         You design pop-up themes for a desktop app. A theme is one JSON object with colors and flat vector shapes. Do not use tools.
 
@@ -135,15 +213,16 @@ internal sealed record ThemeMaker(string Name, string Path, bool IsClaude)
         Format, with every color as #rrggbb:
         {
           "name": "Two or three words",
-          "description": "One short sentence.",
+          "description": "One short sentence about the whole theme.",
+          "about": "What this picture shows, in under ten words",
           "corner": 40,
           "light": {"box": "#fff4e6", "outline": "#c2571a", "text": "#2b1a10", "muted": "#6e4a35", "button": "#c2571a", "buttonText": "#ffffff"},
           "dark": {"box": "#2b1a10", "outline": "#f08a4b", "text": "#fff4e6", "muted": "#d9b8a0", "button": "#f08a4b", "buttonText": "#2b1a10"},
           "behind": [{"path": "M110 120 L130 20 L210 110 Z", "fill": "#f08a4b", "stroke": "#5a2a10", "strokeWidth": 3}],
           "front": [{"ellipse": [320, 88, 14, 10], "fill": "#2b1a10"}],
-          "more": [{"corner": 40, "behind": [], "front": []}]
+          "more": [{"about": "What this one shows", "corner": 40, "behind": [], "front": []}]
         }
         A shape has either "path", which is SVG path data, or "ellipse", which is [center x, center y, radius x, radius y]. "fill", "stroke" and "strokeWidth" are optional, but a shape needs a fill or a stroke. "corner" is 0 to 64. "text" and "muted" must be easy to read on "box".
-        "more" holds any further pictures. Each has its own "behind", "front" and "corner", and may have its own "light" and "dark" with all six colors. Without them it uses the first picture's colors. All the drawing rules apply to every picture.
+        "more" holds any further pictures. Each has its own "about", "behind", "front" and "corner", and may have its own "light" and "dark" with all six colors. Without them it uses the first picture's colors. All the drawing rules apply to every picture.
         """;
 }

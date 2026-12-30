@@ -9,6 +9,9 @@ internal sealed record CommunityTheme(CustomTheme Theme, int Votes, Uri Page);
 /// <summary>Top themes people shared as GitHub issues. Only ones the project owner has labeled are listed.</summary>
 internal static class CommunityThemes
 {
+    /// <summary>GitHub takes 65,536 in one post. This leaves room for the rest of the form.</summary>
+    public const int MostLetters = 64_000;
+
     private const string Repository = "papercrab/t3-nudge";
     private const string ApprovedLabel = "community-theme";
     private const int Most = 10;

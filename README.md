@@ -132,11 +132,12 @@ deletes the app's copy.
 
 1. Open T3 Nudge and click **Make your own theme**.
 2. Describe it, such as "a sleepy orange cat with a ball of yarn".
-3. Choose how many pictures take turns, from 1 to 5. Each new pop-up shows a different one. Click **Draw my theme**.
+3. Type how many pictures should take turns, from 1 to 20. Each new pop-up shows a different one. Click **Draw my theme**.
 4. Ask for changes until you like it. Give it a name and put your own name in **Made by**.
 5. Click **Save and use**, or **Save for later**. **Back to themes** returns to the main page.
 
-To add pictures to a theme you already have, click **Edit**, choose a higher number and click **Redraw it**.
+To add pictures to a theme you already have, click **Edit**, type a higher number and click **Redraw it**. The ones
+you have stay as they are. More pictures take longer and use more of your AI plan.
 
 This uses Claude Code or Codex if you have one, with your own account and its usage limits.
 With any other AI chat, open **Use a different AI chat, or paste a theme from a friend** and follow the steps.
