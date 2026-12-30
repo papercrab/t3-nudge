@@ -23,10 +23,24 @@ internal abstract record Scene
 
     public virtual int BodyMaxLines => 4;
 
+    public virtual FontFamily TitleFont => NotificationView.UiFont;
+
     public virtual ThemePalette Palette(bool dark) => T3Theme.For(dark);
 
+    /// <summary>A pane between the drawing and the text, if the scene has one.</summary>
+    public virtual Glass? Glass => null;
+
     public abstract void Draw(DrawingContext context, ThemePalette palette);
+
+    /// <summary>Draws anything that sits in front of the glass.</summary>
+    public virtual void DrawOver(DrawingContext context)
+    {
+    }
 }
+
+/// <summary>The part of a scene that is glass.</summary>
+/// <param name="Frost">How much of the tint covers what is behind, from 0 to 1.</param>
+internal sealed record Glass(Geometry Shape, Color Tint, double Frost);
 
 /// <summary>A selectable look, which deals a different scene for each notification.</summary>
 internal sealed class BoxTheme(string name, string description, Deck deck)

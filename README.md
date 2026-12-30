@@ -49,11 +49,11 @@ behind the small **^**) and choose **Exit**. To remove it, turn off
 
 ### Ubuntu 24.04 (Intel/AMD, 64-bit)
 
-1. Download `t3-nudge_0.5.0_amd64.deb` from the [latest release](https://github.com/papercrab/t3-nudge/releases/latest) to Downloads.
+1. Download `t3-nudge_0.6.0_amd64.deb` from the [latest release](https://github.com/papercrab/t3-nudge/releases/latest) to Downloads.
 2. Open **Terminal** and run:
 
    ```bash
-   sudo apt install ~/Downloads/t3-nudge_0.5.0_amd64.deb
+   sudo apt install ~/Downloads/t3-nudge_0.6.0_amd64.deb
    ```
 
 3. Open **T3 Nudge** from the app menu.
@@ -86,7 +86,7 @@ To remove the button, open T3 Nudge and untick **Approve button on pop-ups**.
 
 ## Themes
 
-![The T3 Nudge window, with five themes and three pop-up sizes](docs/themes.png)
+![The T3 Nudge window, with nine built-in themes and three pop-up sizes](docs/themes.png)
 
 | Theme | What you see |
 | --- | --- |
@@ -95,8 +95,12 @@ To remove the button, open T3 Nudge and untick **Approve button on pop-ups**.
 | Fruit | A large fruit with two smaller ones |
 | Sticky notes | A stack of paper notes with tape, a pin or a clip |
 | Robot inventions | A blueprint of a robot idea, named and labeled |
+| Modern girl | A soft handbag, a compact mirror or a perfume bottle, in glass |
+| Femme fatale | A nightcap, a black cat full of city lights, or a love letter |
+| Garden | Flowers under a bell jar, a planted glass bowl, or a lily pond |
+| Sports | A winner's cup, a fan-shaped backboard, or a breaking wave |
 
-The decorative themes use a new combination each time, and none repeats until
+The decorative themes show a different picture each time, and none repeats until
 all have been shown (or the app restarts).
 
 To open themes:
@@ -132,7 +136,7 @@ text in the same place. A theme holds only colors and shapes, so it cannot run a
 | Dismiss | Hides that request until restart or **Show pending again** |
 | Start at login | On by default. Turn it off in the tray menu |
 | Size | Small, Medium or Large, in the T3 Nudge window |
-| Light or dark | Matches the system, or pick one in the theme window. Sticky notes and blueprints keep their own colors |
+| Light or dark | Matches the system, or pick one in the theme window. Only the plain card, ocean and fruit themes change, and themes you make. The others keep their own colors |
 
 T3 Nudge never writes to T3's files. Approvals go through T3 Code itself.
 
@@ -195,6 +199,7 @@ src/T3Nudge/
   CreateThemeWindow.cs      make your own theme
   PopupWindow.cs            the floating window
   NotificationView.cs       text and buttons, shared with the previews
+  GlassPane.cs              blur and tint for the glass themes
   ThemeWindow.cs            theme chooser
   Themes/                   artwork, one file per theme, and themes users make
   T3Theme.cs                T3's light and dark colors
@@ -214,7 +219,8 @@ to run a separate test copy with its own settings.
 ## Add a built-in theme
 
 Create a file in `Themes/` that returns a `BoxTheme`, and add it to
-`ThemeCatalog`. Keep artwork outside `Scene.Body`, where the text goes.
+`ThemeCatalog`. Keep artwork outside `Scene.Body`, where the text goes. For a glass
+theme, use `ObjectScene`, which blurs what is behind the text so it stays readable.
 
 ## License
 

@@ -16,6 +16,10 @@ internal static class ThemeCatalog
         ("Fruit", FruitTheme.Create()),
         ("StickyNotes", StickyNoteTheme.Create()),
         ("Robots", RobotTheme.Create()),
+        ("ModernGirl", ModernGirlTheme.Create()),
+        ("FemmeFatale", FemmeFataleTheme.Create()),
+        ("Garden", GardenTheme.Create()),
+        ("Sports", SportsTheme.Create()),
     ];
 
     private static readonly SortedDictionary<string, (CustomTheme Source, BoxTheme Theme)> Custom = LoadCustom();
