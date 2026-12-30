@@ -16,6 +16,7 @@ internal sealed class NotificationView : Panel
     public static readonly FontFamily UiFont = new("fonts:Inter#Inter");
 
     private readonly SceneView _artwork = new();
+    private readonly GlassPane _glass = new();
     private readonly TextBlock _kicker = Line(15);
     private readonly TextBlock _title = Line(24, FontWeight.SemiBold);
     private readonly TextBlock _kind = Line(17);
@@ -97,6 +98,7 @@ internal sealed class NotificationView : Panel
 
         _text = new Border { Child = layout, ClipToBounds = true };
         Children.Add(_artwork);
+        Children.Add(_glass);
         Children.Add(_text);
 
         ActualThemeVariantChanged += (_, _) => ApplyScene();
@@ -212,24 +214,53 @@ internal sealed class NotificationView : Panel
 
         var palette = _scene.Palette(ActualThemeVariant != ThemeVariant.Light);
         _artwork.Show(_scene, palette);
+        _glass.Show(_scene, palette);
+        _title.FontFamily = _scene.TitleFont;
         _kicker.Text = _scene.Kicker;
         _kicker.Foreground = _kind.Foreground = new SolidColorBrush(palette.Muted);
         _title.Foreground = _body.Foreground = new SolidColorBrush(palette.Text);
         _themesText.Foreground = new SolidColorBrush(palette.Text);
         Paint(_themes, Colors.Transparent, Colors.Transparent, palette.Text, Colors.Transparent);
-        foreach (var button in new[] { _approve, _showT3 })
+        foreach (var button in new[] { _approve, _showT3, _dismiss })
         {
-            if (button == _approve || !_offersApprove)
+            if (button == _approve || (button == _showT3 && !_offersApprove))
             {
                 Paint(button, palette.Accent, palette.AccentHover, palette.AccentForeground, palette.Accent);
+                if (_scene.Glass is not null)
+                {
+                    PaintGlass(button, palette.Accent, palette.AccentHover, 0.94);
+                }
             }
             else
             {
                 Paint(button, palette.Ghost, palette.GhostHover, palette.Text, palette.Border);
+                if (_scene.Glass is not null)
+                {
+                    PaintGlass(button, palette.Ghost, palette.GhostHover, 0.42);
+                }
             }
         }
+    }
 
-        Paint(_dismiss, palette.Ghost, palette.GhostHover, palette.Text, palette.Border);
+    /// <summary>Makes a painted button look like a thinner piece of the same glass.</summary>
+    private static void PaintGlass(Button button, Color color, Color hover, double opacity)
+    {
+        static Color Fade(Color color, double opacity) => Color.FromArgb((byte)(opacity * 255), color.R, color.G, color.B);
+
+        foreach (var (state, fill) in new[] { ("", color), ("PointerOver", hover), ("Pressed", hover), ("Disabled", hover) })
+        {
+            button.Resources["ButtonBackground" + state] = new LinearGradientBrush
+            {
+                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+                GradientStops =
+                [
+                    new GradientStop(Fade(Shapes.Mix(fill, Colors.White, 0.1), opacity), 0),
+                    new GradientStop(Fade(fill, opacity), 1),
+                ],
+            };
+            button.Resources["ButtonBorderBrush" + state] = Brushes.Transparent;
+        }
     }
 
     private static void Paint(Button button, Color background, Color hover, Color foreground, Color border)
